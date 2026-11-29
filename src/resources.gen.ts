@@ -157,8 +157,8 @@ export class DeliveriesResource {
   }
 
   /** Retry a failed dispatch (POST /v1/deliveries/{delivery_id}/retries) */
-  retry(deliveryId: RetryDeliveryData["path"]["delivery_id"], options?: PlainRequestOptions): Promise<RetryDeliveryResponse> {
-    return this.t.call<RetryDeliveryResponse>(OPS.retryDelivery, { path: { delivery_id: deliveryId } }, options);
+  retry(deliveryId: RetryDeliveryData["path"]["delivery_id"], body?: RetryDeliveryData["body"], options?: PlainRequestOptions): Promise<RetryDeliveryResponse> {
+    return this.t.call<RetryDeliveryResponse>(OPS.retryDelivery, { path: { delivery_id: deliveryId }, body }, options);
   }
 }
 

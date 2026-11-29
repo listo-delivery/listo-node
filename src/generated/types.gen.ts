@@ -2255,7 +2255,7 @@ export type CreateDeliveryRequest = {
      */
     business_fee_cap_cents?: number;
     /**
-     * A tip for the courier, in centavos, up to 100000. Allowed on a `prepaid` order only.
+     * A tip for the courier, in centavos, from 0 to 100000. Allowed on any payment method. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. It is never part of `cash_to_collect_cents` or of what a card customer pays.
      */
     tip_cents?: number;
     /**
@@ -2335,6 +2335,16 @@ export type CancelDeliveryRequest = {
      * A sentence of explanation. Required when `reason` is `other`.
      */
     description?: string;
+};
+
+/**
+ * Optional. Send a body only to change the courier tip of the new attempt.
+ */
+export type RetryDeliveryRequest = {
+    /**
+     * The courier tip of the new attempt, in centavos, from 0 to 100000. Leave it out, or send null, to keep the delivery's current tip. A number replaces it for this attempt, and 0 removes it. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. A search that is already running cannot take a tip, and a retry starts a new one.
+     */
+    tip_cents?: number | null;
 };
 
 /**
@@ -3076,7 +3086,7 @@ export type RefundDeliveryResponses = {
 export type RefundDeliveryResponse = RefundDeliveryResponses[keyof RefundDeliveryResponses];
 
 export type RetryDeliveryData = {
-    body?: never;
+    body?: RetryDeliveryRequest;
     path: {
         delivery_id: string;
     };
