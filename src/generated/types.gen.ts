@@ -2281,11 +2281,11 @@ export type CreateDeliveryRequest = {
      */
     business_fee_cap_cents?: number;
     /**
-     * An incentive for the courier, in centavos, from 0 to 100000. You pay it up front so a courier accepts the order, and the courier sees it before accepting. Allowed on any payment method. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. It is never part of `cash_to_collect_cents` or of what a card customer pays.
+     * An incentive for the courier, in centavos, from 0 to 100000. You pay it up front so a courier accepts the order, and the courier sees it before accepting. Allowed on any payment method. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. It is never part of `cash_to_collect_cents` or of what a card customer pays. `incentive_cents` plus `tip_cents` may not be more than 100000, because they are paid to the courier as one tip; a request over that is refused with `422 validation_failed` on `tip_cents`.
      */
     incentive_cents?: number;
     /**
-     * The tip your customer chose to leave the courier, in centavos, from 0 to 100000. Allowed on any payment method. It comes out of your balance when the delivery is created, on top of the delivery fee, and is passed to the courier once the delivery is delivered; if it never is, the amount goes back to your balance. It is never part of `cash_to_collect_cents` or of what a card customer pays.
+     * The tip your customer chose to leave the courier, in centavos, from 0 to 100000. Allowed on any payment method. It comes out of your balance when the delivery is created, on top of the delivery fee, and is passed to the courier once the delivery is delivered; if it never is, the amount goes back to your balance. It is never part of `cash_to_collect_cents` or of what a card customer pays. `incentive_cents` plus `tip_cents` may not be more than 100000, because they are paid to the courier as one tip; a request over that is refused with `422 validation_failed` on `tip_cents`.
      */
     tip_cents?: number;
     /**
@@ -2372,7 +2372,7 @@ export type CancelDeliveryRequest = {
  */
 export type RetryDeliveryRequest = {
     /**
-     * The courier incentive of the new attempt, in centavos, from 0 to 100000. Leave it out, or send null, to keep the delivery's current incentive. A number replaces it for this attempt, and 0 removes it. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. A search that is already running cannot take an incentive, and a retry starts a new one.
+     * The courier incentive of the new attempt, in centavos, from 0 to 100000. Leave it out, or send null, to keep the delivery's current incentive. A number replaces it for this attempt, and 0 removes it. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. The incentive plus the delivery's customer tip (`tip_cents`) may not be more than 100000, because they are paid to the courier as one tip; a retry over that is refused with `422 validation_failed` on `incentive_cents`, and the message says the most the incentive may be. A search that is already running cannot take an incentive, and a retry starts a new one.
      */
     incentive_cents?: number | null;
 };
