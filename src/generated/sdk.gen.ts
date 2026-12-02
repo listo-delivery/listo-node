@@ -439,6 +439,15 @@ export const refundDelivery = <ThrowOnError extends boolean = false>(options: Op
  * are used), exactly as the
  * create is.
  *
+ * A retry charges again what the failed attempt gave back, as one debit
+ * on the balance that pays for the store's deliveries: the store's share
+ * of the fee, the order protection when the order paid it, the courier
+ * incentive of the new attempt (`incentive_cents`, which the body may
+ * change) and the delivery's customer tip (`tip_cents`, which stays with
+ * the delivery and cannot be changed). A balance that cannot cover the
+ * sum refuses the retry with `402 insufficient_balance`, and the delivery
+ * stays at `no_courier`.
+ *
  * A retry the courier network refuses for its distance, at the very edge
  * of the store's 15 km service area, answers `422 out_of_service_area`,
  * the code the quote and the create give the same fact. It is final: the

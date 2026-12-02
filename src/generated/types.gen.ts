@@ -222,8 +222,10 @@ export type DeliveryMessageSkipped = {
  * The shape of a delivery: every field the object can carry, with the
  * nullability each one really has. It is the response of every operation
  * that answers a delivery (the create, the fetch, a list row, the
- * reschedule, the cancel, the retry and the refund) and the `data` of
- * every full delivery event, so ONE type holds all of them.
+ * reschedule, the cancel, the retry and the refund), so ONE type holds
+ * all of them. The `data` of a delivery event is the same object as
+ * `DeliverySnapshot`, which differs in one thing: `incentive_cents` is
+ * optional there.
  *
  * Every operation returns the whole object. A field that a given call
  * cannot yet have is present and null rather than missing: a create
@@ -362,11 +364,35 @@ export type Delivery = {
      */
     customer_fee_cents: number;
     /**
-     * The courier tip you sent on this delivery, paid to the courier and
-     * passed on at cost with no margin taken. Deliberately OUTSIDE
-     * `fee_cents`, which is the delivery fee `business_fee_cents` and
-     * `customer_fee_cents` sum back to. 0 when you sent none, and never
+     * The incentive you paid for the courier of this delivery, in Mexican
+     * peso cents. It comes out of the balance that pays for your store's
+     * deliveries when the delivery is created, and it is sent to the courier
+     * network with the delivery, so a courier sees it before accepting the
+     * order. It goes whole to the courier, with no margin taken.
+     * Deliberately OUTSIDE `fee_cents`, which is the delivery fee
+     * `business_fee_cents` and `customer_fee_cents` sum back to. 0 when you
+     * sent none, and never null on a delivery you read.
+     *
+     * An event recorded before release 1.54.0 does not carry this field
+     * (a resend delivers the stored event unchanged): on such an event
+     * `tip_cents` is the incentive, so read the absent `incentive_cents`
+     * as the `tip_cents` of that event and the customer's tip as 0.
+     *
+     */
+    incentive_cents?: number;
+    /**
+     * The customer's tip for the courier, in Mexican peso cents: what your
+     * own checkout collected and you sent on this delivery. It comes out of
+     * the balance that pays for your store's deliveries when the delivery is
+     * created, and it is passed to the courier once the delivery is
+     * delivered. If the delivery never is delivered, the amount goes back to
+     * the balance. It goes whole to the courier, with no margin taken, and
+     * is deliberately OUTSIDE `fee_cents`. 0 when you sent none, and never
      * null.
+     *
+     * On an event recorded before release 1.54.0 (one with no
+     * `incentive_cents`) this field is the business's incentive, the only
+     * tip there was at the time, and not a customer's tip.
      *
      */
     tip_cents: number;
@@ -381,7 +407,7 @@ export type Delivery = {
      * and on any order booked while the charge was off. It is the figure
      * charged when the order was created, so it does not change if the
      * charge is later turned on or off. A create whose balance cannot
-     * cover it together with `business_fee_cents` and `tip_cents` is
+     * cover it together with `business_fee_cents`, `incentive_cents` and `tip_cents` is
      * refused with `402 insufficient_balance` and nothing is created. If
      * the order is canceled before the courier picks it up, the charge
      * goes back to the balance; an order that was picked up and then
@@ -2255,7 +2281,11 @@ export type CreateDeliveryRequest = {
      */
     business_fee_cap_cents?: number;
     /**
-     * A tip for the courier, in centavos, from 0 to 100000. Allowed on any payment method. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. It is never part of `cash_to_collect_cents` or of what a card customer pays.
+     * An incentive for the courier, in centavos, from 0 to 100000. You pay it up front so a courier accepts the order, and the courier sees it before accepting. Allowed on any payment method. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. It is never part of `cash_to_collect_cents` or of what a card customer pays.
+     */
+    incentive_cents?: number;
+    /**
+     * The tip your customer chose to leave the courier, in centavos, from 0 to 100000. Allowed on any payment method. It comes out of your balance when the delivery is created, on top of the delivery fee, and is passed to the courier once the delivery is delivered; if it never is, the amount goes back to your balance. It is never part of `cash_to_collect_cents` or of what a card customer pays.
      */
     tip_cents?: number;
     /**
@@ -2338,13 +2368,13 @@ export type CancelDeliveryRequest = {
 };
 
 /**
- * Optional. Send a body only to change the courier tip of the new attempt.
+ * Optional. Send a body only to change the courier incentive of the new attempt. The customer's tip (`tip_cents`) stays with the delivery and cannot be changed on a retry; a body that names it is refused with `422 validation_failed`.
  */
 export type RetryDeliveryRequest = {
     /**
-     * The courier tip of the new attempt, in centavos, from 0 to 100000. Leave it out, or send null, to keep the delivery's current tip. A number replaces it for this attempt, and 0 removes it. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. A search that is already running cannot take a tip, and a retry starts a new one.
+     * The courier incentive of the new attempt, in centavos, from 0 to 100000. Leave it out, or send null, to keep the delivery's current incentive. A number replaces it for this attempt, and 0 removes it. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. A search that is already running cannot take an incentive, and a retry starts a new one.
      */
-    tip_cents?: number | null;
+    incentive_cents?: number | null;
 };
 
 /**
