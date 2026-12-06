@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.ts';
-import type { CancelDeliveryData, CancelDeliveryErrors, CancelDeliveryResponses, CancelStorePlanData, CancelStorePlanErrors, CancelStorePlanResponses, CreateCardOnboardingData, CreateCardOnboardingErrors, CreateCardOnboardingResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateConnectRequestData, CreateConnectRequestErrors, CreateConnectRequestResponses, CreateDeliveryData, CreateDeliveryErrors, CreateDeliveryResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateStoreCardOnboardingData, CreateStoreCardOnboardingErrors, CreateStoreCardOnboardingResponses, CreateStoreData, CreateStoreErrors, CreateStoreOwnerData, CreateStoreOwnerErrors, CreateStoreOwnerResponses, CreateStoreResponses, CreateWithdrawalData, CreateWithdrawalErrors, CreateWithdrawalResponses, GetBalanceData, GetBalanceErrors, GetBalanceResponses, GetCardStatusData, GetCardStatusErrors, GetCardStatusResponses, GetDeliveryData, GetDeliveryErrors, GetDeliveryResponses, GetEventData, GetEventResponses, GetOrderData, GetOrderErrors, GetOrderResponses, GetRequestLogData, GetRequestLogResponses, GetStoreBalanceData, GetStoreBalanceErrors, GetStoreBalanceResponses, GetStoreCardStatusData, GetStoreCardStatusErrors, GetStoreCardStatusResponses, GetStoreData, GetStoreErrors, GetStoreResponses, GetWithdrawalData, GetWithdrawalErrors, GetWithdrawalResponses, ListDeliveriesData, ListDeliveriesErrors, ListDeliveriesResponses, ListEventsData, ListEventsErrors, ListEventsResponses, ListLedgerEntriesData, ListLedgerEntriesErrors, ListLedgerEntriesResponses, ListOrdersData, ListOrdersErrors, ListOrdersResponses, ListRequestLogsData, ListRequestLogsErrors, ListRequestLogsResponses, ListStoreLedgerEntriesData, ListStoreLedgerEntriesErrors, ListStoreLedgerEntriesResponses, ListStoresData, ListStoresErrors, ListStoresResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWithdrawalsData, ListWithdrawalsErrors, ListWithdrawalsResponses, PingData, PingErrors, PingResponses, ReactivateStorePlanData, ReactivateStorePlanErrors, ReactivateStorePlanResponses, RefundDeliveryData, RefundDeliveryErrors, RefundDeliveryResponses, RescheduleDeliveryData, RescheduleDeliveryErrors, RescheduleDeliveryResponses, ResendEventData, ResendEventErrors, ResendEventResponses, RetryDeliveryData, RetryDeliveryErrors, RetryDeliveryResponses, SendTestWebhookData, SendTestWebhookErrors, SendTestWebhookResponses, UndoStorePlanCancellationData, UndoStorePlanCancellationErrors, UndoStorePlanCancellationResponses, UpdateStoreData, UpdateStoreErrors, UpdateStoreResponses } from './types.gen.ts';
+import type { AcceptOrderData, AcceptOrderErrors, AcceptOrderResponses, CancelDeliveryData, CancelDeliveryErrors, CancelDeliveryResponses, CancelStorePlanData, CancelStorePlanErrors, CancelStorePlanResponses, CreateCardOnboardingData, CreateCardOnboardingErrors, CreateCardOnboardingResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateConnectRequestData, CreateConnectRequestErrors, CreateConnectRequestResponses, CreateDeliveryData, CreateDeliveryErrors, CreateDeliveryResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateStoreCardOnboardingData, CreateStoreCardOnboardingErrors, CreateStoreCardOnboardingResponses, CreateStoreData, CreateStoreErrors, CreateStoreOwnerData, CreateStoreOwnerErrors, CreateStoreOwnerResponses, CreateStoreResponses, CreateWithdrawalData, CreateWithdrawalErrors, CreateWithdrawalResponses, GetBalanceData, GetBalanceErrors, GetBalanceResponses, GetCardStatusData, GetCardStatusErrors, GetCardStatusResponses, GetDeliveryData, GetDeliveryErrors, GetDeliveryResponses, GetEventData, GetEventResponses, GetOrderData, GetOrderErrors, GetOrderResponses, GetRequestLogData, GetRequestLogResponses, GetStoreBalanceData, GetStoreBalanceErrors, GetStoreBalanceResponses, GetStoreCardStatusData, GetStoreCardStatusErrors, GetStoreCardStatusResponses, GetStoreData, GetStoreErrors, GetStoreResponses, GetWithdrawalData, GetWithdrawalErrors, GetWithdrawalResponses, ListDeliveriesData, ListDeliveriesErrors, ListDeliveriesResponses, ListEventsData, ListEventsErrors, ListEventsResponses, ListLedgerEntriesData, ListLedgerEntriesErrors, ListLedgerEntriesResponses, ListOrdersData, ListOrdersErrors, ListOrdersResponses, ListRequestLogsData, ListRequestLogsErrors, ListRequestLogsResponses, ListStoreLedgerEntriesData, ListStoreLedgerEntriesErrors, ListStoreLedgerEntriesResponses, ListStoresData, ListStoresErrors, ListStoresResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWithdrawalsData, ListWithdrawalsErrors, ListWithdrawalsResponses, PingData, PingErrors, PingResponses, ReactivateStorePlanData, ReactivateStorePlanErrors, ReactivateStorePlanResponses, RefundDeliveryData, RefundDeliveryErrors, RefundDeliveryResponses, RejectOrderData, RejectOrderErrors, RejectOrderResponses, RescheduleDeliveryData, RescheduleDeliveryErrors, RescheduleDeliveryResponses, ResendEventData, ResendEventErrors, ResendEventResponses, RetryDeliveryData, RetryDeliveryErrors, RetryDeliveryResponses, SendTestWebhookData, SendTestWebhookErrors, SendTestWebhookResponses, UndoStorePlanCancellationData, UndoStorePlanCancellationErrors, UndoStorePlanCancellationResponses, UpdateStoreData, UpdateStoreErrors, UpdateStoreResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -825,6 +825,109 @@ export const getOrder = <ThrowOnError extends boolean = false>(options: Options<
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/orders/{id}',
     ...options
+});
+
+/**
+ * Accept an order
+ *
+ * Accepts an order that is waiting for the restaurant's answer
+ * (`pending_confirmation`), exactly as the restaurant's own screen does:
+ * the customer is told, a delivery order gets its courier and your
+ * balance is debited the way a delivery you create is, and you get the
+ * order back, now `preparing` (or `ready`, when you say it is ready now).
+ * An accept the restaurant's screen would refuse is refused here with the
+ * same published codes: no balance for the courier (`402
+ * insufficient_balance`), a store that may not request couriers (`402
+ * plan_required`), an address no courier can reach (`422
+ * out_of_service_area`, `422 address_undeliverable`), no courier free
+ * right now (`409 no_couriers_available`, worth repeating unchanged after
+ * a few minutes), a pickup point still being confirmed (`409
+ * pickup_point_pending`) and a courier network that is closed in the
+ * store's area for the pickup time (`409 courier_network_closed`, whose
+ * message gives the reopening: a `ready_time` at or after it is accepted,
+ * and a counter pickup order is never refused for it). Nothing is created
+ * or charged when one of them answers.
+ *
+ * Say when the food is ready with ONE of two fields. `prep_minutes` is
+ * one of the values the restaurant's screen offers for the order (0 means
+ * ready now; the usual set is 0, 10, 15, 25 and 40, plus the store's own
+ * usual time), and a value that is not offered is `422 validation_failed`
+ * naming `prep_minutes`, and the message lists the ones that are.
+ * `ready_time` is a time of day, `HH:MM` on the store's own clock, on the
+ * day the order is for. An order the customer asked for a later time keeps
+ * that time when you send neither.
+ *
+ * `four_wheel: true` sends the trip by car where a car is possible. A
+ * counter pickup order has no trip, so it ignores it.
+ *
+ * `request_dropoff_pincode: true` makes the courier ask the customer for
+ * the delivery code. Leave it out and the business's own setting decides,
+ * exactly as it does when the restaurant does not answer in time. `false`
+ * is refused (`422 validation_failed` naming `request_dropoff_pincode`):
+ * no code is switched off from here. An order worth more than $1,000
+ * always carries the code, whatever the setting is.
+ *
+ * The restaurant has 15 minutes to answer an order, and that does not
+ * change: an order nobody answered in time was rejected for it, and
+ * answering it is `409 order_not_pending`. That code is also what you
+ * get when anyone else answered the order first (the restaurant on its
+ * own screen, or another call of yours), and its `error.details.status`
+ * is the status the order is in now. Read it as where the order stands,
+ * never as proof that your own call is the one that answered it: to
+ * learn what a call whose answer you lost did, send an `Idempotency-Key`
+ * and repeat the same call.
+ *
+ * An `Idempotency-Key` header is optional. With one, repeating the same
+ * call returns the same JSON answer (the same status, fields and values)
+ * instead of running it again.
+ *
+ */
+export const acceptOrder = <ThrowOnError extends boolean = false>(options: Options<AcceptOrderData, ThrowOnError>): RequestResult<AcceptOrderResponses, AcceptOrderErrors, ThrowOnError> => (options.client ?? client).post<AcceptOrderResponses, AcceptOrderErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{order_id}/acceptance',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reject an order
+ *
+ * Turns down an order that is waiting for the restaurant's answer
+ * (`pending_confirmation`), exactly as the restaurant's own screen does:
+ * the customer is told, a card payment is given back, and the order comes
+ * back `rejected`, with the reason in `rejection_reason`.
+ *
+ * `reason` is one of the reasons the restaurant can pick on its screen:
+ * `out_of_stock`, `saturated`, `closed` and `other`. `other` needs a
+ * `note`, the restaurant's own words, which the customer reads; no other
+ * reason takes one. `out_of_stock` needs `out_of_stock_lines`, the `id`
+ * of each line that ran out (the `id` of an element of the order's
+ * `lines`): those dishes are taken off the menu at that store until it
+ * next opens. Naming a line by its `id` means the same line however the
+ * order changed after you read it. A line that is not on this order is
+ * `422 validation_failed` naming `out_of_stock_lines`.
+ *
+ * `unanswered` is not a reason you can send: it is what an order nobody
+ * answered in time carries. Answering an order that is no longer waiting
+ * is `409 order_not_pending`, and `error.details.status` is the status it
+ * is in now.
+ *
+ * An `Idempotency-Key` header is optional. With one, repeating the same
+ * call returns the same JSON answer (the same status, fields and values)
+ * instead of running it again.
+ *
+ */
+export const rejectOrder = <ThrowOnError extends boolean = false>(options: Options<RejectOrderData, ThrowOnError>): RequestResult<RejectOrderResponses, RejectOrderErrors, ThrowOnError> => (options.client ?? client).post<RejectOrderResponses, RejectOrderErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/orders/{order_id}/rejection',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

@@ -134,7 +134,8 @@ A response that is not the API's error envelope (an HTML page from a proxy) is s
 ## Idempotency
 
 The operations whose schema takes an `Idempotency-Key` header (creating a delivery, a
-refund, creating a store, reactivating or cancelling a store's plan) always send one:
+refund, creating a store, reactivating or cancelling a store's plan, accepting or rejecting an
+order) always send one:
 yours when you pass `{ idempotencyKey }` (key it on your own order id; an empty or blank
 key throws a `TypeError` before any request), otherwise a fresh UUID for that call.
 Repeating a call with the same key within 24 hours returns the original answer instead of

@@ -143,10 +143,11 @@ export type OrderStatusChangedEvent = WebhookEventEnvelope & {
 
 /**
  * The `data` of an `order.status_changed` event: the full order object,
- * plus the status you were told before this one.
+ * plus the status you were told before this one. Its lines carry an `id`
+ * from release 1.58.0 on (see `OrderSnapshot`).
  *
  */
-export type OrderStatusChanged = Order & {
+export type OrderStatusChanged = OrderSnapshot & {
     /**
      * The last status you were told for this order, which is not
      * always the status it had a moment ago: when two moves arrive as
@@ -1795,6 +1796,19 @@ export type Error = {
      *
      */
     request_id: string;
+    /**
+     * Facts to branch on, present only on the codes whose page says so and
+     * absent from every other error. `order_not_pending` carries the
+     * order's current `status`, so a call you repeated, or whose answer
+     * you lost, tells you where the order is now.
+     *
+     */
+    details?: {
+        /**
+         * The order's status now (an `Order` `status`).
+         */
+        status?: string;
+    };
 };
 
 /**
@@ -2109,6 +2123,276 @@ export type DeliveryList = {
 };
 
 /**
+ * The shape of an order as an `order.status_changed` event carries it:
+ * every field of `Order`, with the `id` of each line optional.
+ *
+ * An event recorded before release 1.58.0 is returned unchanged (the
+ * event list, the fetch and a resend deliver the stored event), so its
+ * lines have no `id`. An event recorded from 1.58.0 on carries it on
+ * every line. To name a line that ran out when you reject an order, read
+ * the order itself (`GET /v1/orders/{id}`), which always carries the
+ * ids.
+ *
+ */
+export type OrderSnapshot = {
+    /**
+     * The order id, `ord_` prefixed.
+     */
+    id: string;
+    /**
+     * The `st_` id of the store that takes the order.
+     */
+    store_id: string;
+    /**
+     * The human order code the restaurant and the customer both quote. It
+     * is the same code the order's delivery carries as `code`. Unique per
+     * store, not globally, so never address an order by it: use `id`, or
+     * join to the delivery by `delivery_id`.
+     *
+     */
+    code: string;
+    /**
+     * `pending_confirmation`: the restaurant has been asked and has not
+     * answered yet. `preparing`: it accepted the order and is making it.
+     * `ready`: the food is ready to be handed over. `completed`: it was
+     * handed over, to the courier or to the customer at the counter.
+     * `rejected`: the restaurant did not accept it, and `rejection_reason`
+     * says why. `canceled`: it ended without the restaurant refusing it:
+     * the customer or the restaurant called it off, or Listo did (for
+     * example when no courier could be found). It can happen before the
+     * restaurant answered, so an order can go straight from
+     * `pending_confirmation` to `canceled`.
+     *
+     * `completed`, `rejected` and `canceled` are final. There is no
+     * status for an order that is still waiting for the customer to pay
+     * by card, because such an order is not listed yet.
+     *
+     */
+    status: 'pending_confirmation' | 'preparing' | 'ready' | 'completed' | 'rejected' | 'canceled';
+    /**
+     * True when the order was taken in test mode, and false for a live
+     * one. It is the mode the order was taken in, and it does not change
+     * if the store later changes mode.
+     *
+     */
+    test: boolean;
+    /**
+     * When the customer placed the order.
+     */
+    created_at: string;
+    /**
+     * `delivery`: a courier brings it to the customer, and `dropoff` says
+     * where. `pickup`: the customer collects it at the counter, `dropoff`
+     * is null and `customer_fee_cents` is 0.
+     *
+     */
+    fulfillment: 'delivery' | 'pickup';
+    /**
+     * How the customer pays, and where that got to.
+     */
+    payment: {
+        /**
+         * `cash` is paid at the door or at the counter. `card` is paid
+         * through the payment link Listo sends the customer, before the
+         * restaurant is asked.
+         *
+         */
+        method: 'cash' | 'card';
+        /**
+         * A cash order stays `unpaid`: the money is collected by hand and
+         * is not tracked here. A card order is listed only after the
+         * customer paid, so it starts at `paid`, and goes to `refunded` or
+         * `partially_refunded` if money is given back. You never see
+         * `awaiting_payment` on an order: an order reaches you only once
+         * the restaurant was asked, a card order reaches the restaurant
+         * only after it was paid, and a card order switched to cash goes
+         * to `unpaid`.
+         *
+         */
+        status: 'unpaid' | 'awaiting_payment' | 'paid' | 'partially_refunded' | 'refunded';
+        /**
+         * When the card payment landed. Null on a cash order.
+         */
+        paid_at: string | null;
+    };
+    /**
+     * What was ordered, in the order the customer gave it. Each line is a
+     * snapshot taken when the order was placed (or when the restaurant
+     * amended it), so changing the menu later never changes a placed
+     * order.
+     *
+     */
+    lines: Array<{
+        /**
+         * The line's id, `oln_` prefixed. It names this line and no other
+         * for as long as the order exists, however lines are added or
+         * removed around it, so it is what you send as
+         * `out_of_stock_lines` when you reject an order.
+         *
+         */
+        id?: string;
+        /**
+         * The dish's name as it was when the order was placed.
+         */
+        name: string;
+        quantity: number;
+        /**
+         * What the customer chose on the dish, one string per question,
+         * with the answers given inside an option in parentheses, as
+         * the restaurant's own ticket prints them (`Tamano: Grande (Pan:
+         * Telera)`). A count above one follows the name (`Extra queso
+         * x2`). Empty when the dish has no options.
+         *
+         */
+        options: Array<string>;
+        /**
+         * What the customer asked for on this line, in their words. Null when they wrote nothing.
+         */
+        note: string | null;
+        /**
+         * The price of ONE unit, with the options included and any sale
+         * already applied. A dish on sale carries its sale price here.
+         *
+         */
+        unit_price_cents: number;
+        /**
+         * What a sale took off ONE unit, already inside
+         * `unit_price_cents`: the unit's regular price is the sum of the
+         * two. 0 when the dish was not on sale.
+         *
+         */
+        sale_discount_cents: number;
+        /**
+         * The whole line, `unit_price_cents` times `quantity`, BEFORE
+         * any campaign offer. `offer_discount_cents` is not subtracted
+         * from it.
+         *
+         */
+        line_total_cents: number;
+        /**
+         * What a campaign offer took off the WHOLE line (not per unit),
+         * not included in `line_total_cents`. 0 when no offer applied.
+         *
+         */
+        offer_discount_cents: number;
+    }>;
+    /**
+     * The sum of the lines' `line_total_cents`, before any campaign offer.
+     */
+    subtotal_cents: number;
+    /**
+     * What a campaign offer took off the food in total: the sum of the
+     * lines' `offer_discount_cents`. 0 when the order used no offer.
+     *
+     */
+    offer_discount_cents: number;
+    /**
+     * The food the customer pays: `subtotal_cents` minus
+     * `offer_discount_cents`.
+     *
+     */
+    food_cents: number;
+    /**
+     * What the customer pays for the delivery, already net of a delivery
+     * offer, so it can be 0 on a delivery order whose offer covered all of
+     * it. 0 on a pickup order.
+     *
+     */
+    customer_fee_cents: number;
+    /**
+     * What the customer pays in all: `food_cents` plus
+     * `customer_fee_cents`.
+     *
+     */
+    total_cents: number;
+    /**
+     * Always `MXN`; every amount is in centavos of it.
+     */
+    currency: 'MXN';
+    /**
+     * Who placed the order.
+     */
+    customer: {
+        name: string;
+        /**
+         * E.164.
+         */
+        phone: string;
+    };
+    /**
+     * Where the order goes, on a delivery order. Null on a pickup order.
+     * The same object a delivery carries as `dropoff`; the name is the
+     * customer's.
+     *
+     */
+    dropoff: {
+        name: string;
+        /**
+         * E.164.
+         */
+        phone: string;
+        street: string;
+        apt_unit: string | null;
+        /**
+         * Null when the address was never located on the map. Never a
+         * fabricated zero.
+         *
+         */
+        lat: number | null;
+        lng: number | null;
+        /**
+         * What the customer wrote for the courier.
+         */
+        notes: string | null;
+        handoff: 'meet_at_door' | 'leave_at_door' | 'meet_outside';
+    } | null;
+    /**
+     * The time the customer asked for the order. Null means as soon as
+     * possible.
+     *
+     */
+    requested_for: string | null;
+    /**
+     * The time the restaurant promised the order ready. Null until it
+     * accepts the order. It moves when the restaurant asks for more time,
+     * so read it again rather than keeping the first one you saw.
+     *
+     */
+    ready_at: string | null;
+    /**
+     * Why the restaurant did not accept the order, on a `rejected` order
+     * and null otherwise. `out_of_stock`: something ran out. `saturated`:
+     * the kitchen has too many orders. `closed`: the restaurant is closed.
+     * `other`: the restaurant wrote its own reason in `rejection_note`.
+     * `unanswered`: nobody at the restaurant answered in time.
+     *
+     */
+    rejection_reason: 'out_of_stock' | 'saturated' | 'closed' | 'other' | 'unanswered' | null;
+    /**
+     * The restaurant's own words, only when `rejection_reason` is
+     * `other`. Null otherwise.
+     *
+     */
+    rejection_note: string | null;
+    /**
+     * The promotions the restaurant was running when the order arrived and
+     * that the order qualifies for, as the owner wrote them (a gift such as
+     * "Refresco de regalo"). They are promised with the order and are not
+     * part of any amount. Empty when there were none.
+     *
+     */
+    promotions: Array<string>;
+    /**
+     * The `dlv_` id of the order's delivery, once the restaurant accepted
+     * a delivery order and a courier was requested for it. Null on a
+     * pickup order and on an order not accepted yet. Read it with
+     * `GET /v1/deliveries/{id}`.
+     *
+     */
+    delivery_id: string | null;
+};
+
+/**
  * An order a customer placed with the WhatsApp assistant at one of your
  * stores. It is what the restaurant reads on its screen and what the
  * customer was quoted: the lines, the amounts, where it goes and how it
@@ -2221,6 +2505,14 @@ export type Order = {
      *
      */
     lines: Array<{
+        /**
+         * The line's id, `oln_` prefixed. It names this line and no other
+         * for as long as the order exists, however lines are added or
+         * removed around it, so it is what you send as
+         * `out_of_stock_lines` when you reject an order.
+         *
+         */
+        id: string;
         /**
          * The dish's name as it was when the order was placed.
          */
@@ -2700,6 +2992,70 @@ export type CancelDeliveryRequest = {
      * A sentence of explanation. Required when `reason` is `other`.
      */
     description?: string;
+};
+
+/**
+ * How the order is accepted. Send `prep_minutes` or `ready_time` unless the
+ * customer asked for a later time and you keep it; every other field is
+ * optional.
+ *
+ */
+export type AcceptOrderRequest = {
+    /**
+     * In how many minutes the food is ready, one of the values the
+     * restaurant's screen offers for this order (0 is ready now; the usual
+     * set is 0, 10, 15, 25 and 40, plus the store's own usual time). A
+     * value that is not offered is refused, and the message lists the ones
+     * that are.
+     *
+     */
+    prep_minutes?: number;
+    /**
+     * The time the food is ready instead, `HH:MM` (24 hours) on the store's
+     * own clock, on the day the order is for. A time that has passed, is
+     * too soon to book a courier, or is outside the store's hours is
+     * refused with the reason.
+     *
+     */
+    ready_time?: string;
+    /**
+     * Send the trip by car where a car is possible. Ignored on a counter pickup order.
+     */
+    four_wheel?: boolean;
+    /**
+     * `true` makes the courier ask the customer for the delivery code on
+     * this order. Leave it out and the business's own setting decides.
+     * `false` is refused: no code is switched off from here. An order
+     * worth more than $1,000 always carries the code.
+     *
+     */
+    request_dropoff_pincode?: boolean;
+};
+
+/**
+ * Why the order is turned down.
+ */
+export type RejectOrderRequest = {
+    /**
+     * The reason, one the restaurant can pick on its screen. `other` needs
+     * `note`; `out_of_stock` needs `out_of_stock_lines`.
+     *
+     */
+    reason: 'out_of_stock' | 'saturated' | 'closed' | 'other';
+    /**
+     * The restaurant's own words, which the customer reads. Required when
+     * `reason` is `other` and refused with any other reason.
+     *
+     */
+    note?: string;
+    /**
+     * The `id` of each line that ran out, as read on the order's `lines`.
+     * Those dishes are taken off the menu at that store until it next
+     * opens. Required, and not empty, when `reason` is `out_of_stock`;
+     * refused with any other reason.
+     *
+     */
+    out_of_stock_lines?: Array<string>;
 };
 
 /**
@@ -3349,7 +3705,7 @@ export type CreateDeliveryErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -3392,7 +3748,7 @@ export type CancelDeliveryErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -3441,7 +3797,7 @@ export type RefundDeliveryErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -3480,7 +3836,7 @@ export type RetryDeliveryErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -3550,7 +3906,7 @@ export type RescheduleDeliveryErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -3646,7 +4002,7 @@ export type ResendEventErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -3807,6 +4163,86 @@ export type GetOrderResponses = {
 
 export type GetOrderResponse = GetOrderResponses[keyof GetOrderResponses];
 
+export type AcceptOrderData = {
+    body?: AcceptOrderRequest;
+    headers?: {
+        /**
+         * Optional. Send one to make a retry safe: generate a NEW key for each logical call (a UUID is a good one), at most 255 characters, and send the SAME key when you retry that call after a timeout or a dropped connection. The same key with the same body returns the same JSON answer (the same status, fields and values) instead of doing the work again, for 24 hours. The same key with a different body is refused with `409 idempotency_conflict`, and so is a retry that arrives while the first request is still being processed (try again shortly). The key is tied to this order and this endpoint, so the same text on another order or on the rejection is a different call. Without the header nothing is remembered: a repeat is answered by the order's own state, `409 order_not_pending` naming its status. A key belongs to your account and to the mode of the API key that sent it (live and test keys never meet), so the same text from two accounts, or from a live and a test key, is two different keys.
+         */
+        'Idempotency-Key'?: string;
+    };
+    path: {
+        /**
+         * The order's `ord_` id. An order that is not yours, was taken in the other mode or has not reached the restaurant yet is `404 not_found`; one that is no longer waiting for an answer is `409 order_not_pending`.
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{order_id}/acceptance';
+};
+
+export type AcceptOrderErrors = {
+    /**
+     * The key is valid and is read-only (`read_only_key`), so it can read but not create, change or cancel anything. Use a key issued without the read-only setting.
+     */
+    403: ErrorResponse;
+    /**
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     */
+    409: ErrorResponse;
+};
+
+export type AcceptOrderError = AcceptOrderErrors[keyof AcceptOrderErrors];
+
+export type AcceptOrderResponses = {
+    /**
+     * The request succeeded.
+     */
+    200: Order;
+};
+
+export type AcceptOrderResponse = AcceptOrderResponses[keyof AcceptOrderResponses];
+
+export type RejectOrderData = {
+    body: RejectOrderRequest;
+    headers?: {
+        /**
+         * Optional. Send one to make a retry safe: generate a NEW key for each logical call (a UUID is a good one), at most 255 characters, and send the SAME key when you retry that call after a timeout or a dropped connection. The same key with the same body returns the same JSON answer (the same status, fields and values) instead of doing the work again, for 24 hours. The same key with a different body is refused with `409 idempotency_conflict`, and so is a retry that arrives while the first request is still being processed (try again shortly). The key is tied to this order and this endpoint, so the same text on another order or on the acceptance is a different call. Without the header nothing is remembered: a repeat is answered by the order's own state, `409 order_not_pending` naming its status. A key belongs to your account and to the mode of the API key that sent it (live and test keys never meet), so the same text from two accounts, or from a live and a test key, is two different keys.
+         */
+        'Idempotency-Key'?: string;
+    };
+    path: {
+        /**
+         * The order's `ord_` id. An order that is not yours, was taken in the other mode or has not reached the restaurant yet is `404 not_found`; one that is no longer waiting for an answer is `409 order_not_pending`.
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/v1/orders/{order_id}/rejection';
+};
+
+export type RejectOrderErrors = {
+    /**
+     * The key is valid and is read-only (`read_only_key`), so it can read but not create, change or cancel anything. Use a key issued without the read-only setting.
+     */
+    403: ErrorResponse;
+    /**
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     */
+    409: ErrorResponse;
+};
+
+export type RejectOrderError = RejectOrderErrors[keyof RejectOrderErrors];
+
+export type RejectOrderResponses = {
+    /**
+     * The request succeeded.
+     */
+    200: Order;
+};
+
+export type RejectOrderResponse = RejectOrderResponses[keyof RejectOrderResponses];
+
 export type PingData = {
     body?: never;
     path?: never;
@@ -3865,7 +4301,7 @@ export type CreateQuoteErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -4022,7 +4458,7 @@ export type CreateStoreErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -4245,7 +4681,7 @@ export type ReactivateStorePlanErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -4284,7 +4720,7 @@ export type UndoStorePlanCancellationErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
 };
@@ -4325,7 +4761,7 @@ export type CancelStorePlanErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
@@ -4494,7 +4930,7 @@ export type SendTestWebhookErrors = {
      */
     403: ErrorResponse;
     /**
-     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
+     * The request conflicts with the state of the world. The object is no longer in a state that allows this (`not_cancellable`, `not_reschedulable`, `not_retriable`, `not_editable`, `not_refundable`, `not_reactivatable`, `plan_ended`, `order_not_pending`, whose `error.details.status` is the order's status now), the cancellation did not go through (`cancel_failed`), the plan's charge is still with the bank (`charge_in_progress`), an add-on's first payment is still with the bank (`charge_in_flight`), the idempotency key was reused with a different body (`idempotency_conflict`, which no retry fixes), the idempotency key is still held by the request that first sent it (`idempotency_conflict`, and once that request has answered the same call with the same key replays its answer), there is no webhook URL configured for the key's mode so there is nowhere to send (`webhook_endpoint_not_configured`), the event is a courier position, which is never sent again (`event_not_resendable`), the email already has a Listo account (`account_exists`), the account a new store would join also holds a venue that is not yours (`branch_account_not_exclusive`), the store's pickup point is still being moved (`pickup_point_pending`), no courier is free for this trip right now (`no_couriers_available`), or the courier network is closed in the store's area until a stated reopening (`courier_network_closed`). Worth repeating unchanged after a few minutes: `cancel_failed`, `charge_in_progress`, `charge_in_flight`, `pickup_point_pending`, `no_couriers_available`, and a call refused because its idempotency key is still held (repeat it with the same key). Every other refusal here needs the request or the object to change first; `courier_network_closed` needs the wait for the reopening its message names.
      */
     409: ErrorResponse;
     /**
