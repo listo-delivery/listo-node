@@ -1111,6 +1111,23 @@ export const listStores = <ThrowOnError extends boolean = false>(options?: Optio
  * Nothing stores the address and no store object echoes it. It does not
  * create a login either; that is `POST /v1/stores/{id}/owner`.
  *
+ * `branch_of` is optional, and it is also a precondition: the `st_` id of
+ * one of your stores, in the mode of your key. The new store then joins
+ * that store's account (a branch of the same restaurant) instead of
+ * getting an account of its own, and shares its menu, balance and owner
+ * login; `POST /v1/stores/{id}/owner` on any branch invites the owner of
+ * the whole account. Joining an account changes nothing about the account
+ * itself. The store is still a store you created: it starts its own
+ * Plan Listo and you pay it like any other. An id that is not one of your
+ * stores in this mode is `404 not_found` with `param: "branch_of"`. If the
+ * account also holds a venue that is not yours, the refusal is
+ * `409 branch_account_not_exclusive`. Each store keeps its own
+ * `access_tier`, also inside a shared account: the new store gets the
+ * tier you send (or, on self-serve pricing, the tier its own add-ons give
+ * it), and changing the tier of one store never changes another.
+ * The store object tells you which stores share an account through its
+ * own `branch_of`.
+ *
  * Listo delivers in Mexico, and a `street` that resolves to another
  * country is refused with `422 unsupported_country`: nothing is created,
  * and no other address in that country will work either. An address we
