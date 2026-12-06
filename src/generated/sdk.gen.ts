@@ -327,6 +327,20 @@ export const listDeliveries = <ThrowOnError extends boolean = false>(options?: O
  * is not `retryable`. See
  * [Plan and billing](https://docs.listo.delivery/en/guides/plan-and-billing).
  *
+ * While the courier network is closed in the store's area (a closure
+ * Listo announces ahead, such as Christmas Eve and New Year's Eve), a
+ * create for a pickup now, or for a `pickup_ready_at` inside the closure,
+ * is refused with `409 courier_network_closed`, and nothing is
+ * dispatched or debited. `error.message` names the closure and the
+ * reopening, as an ISO 8601 instant in the store's own time zone. It is
+ * not `retryable`, which here means a retry right now: the identical
+ * request fails until the network reopens, so wait for that time instead
+ * of polling. There is no `Retry-After` header on it. A
+ * `pickup_ready_at` at or after the reopening is accepted while the
+ * closure runs, and a store in test mode is never refused. Nothing was
+ * recorded under the `Idempotency-Key`, so the same key creates the order
+ * once the network is open.
+ *
  * A card create (`payment_method: card`) at a store of an account on
  * self-serve pricing whose `card_payments` add-on is off is refused with
  * `402 add_on_required`, `error.param` `payment_method`, and nothing is
@@ -454,6 +468,14 @@ export const refundDelivery = <ThrowOnError extends boolean = false>(options: Op
  * delivery stays at `no_courier`, the attempt is recorded, and nothing is
  * charged.
  *
+ * While the courier network is closed in the store's area, a retry is
+ * refused with `409 courier_network_closed` and the delivery stays at
+ * `no_courier`. `error.message` names the closure and the reopening, as
+ * an ISO 8601 instant in the store's own time zone. It is not
+ * `retryable`: the identical request fails until the network reopens, so
+ * retry at that time. There is no `Retry-After` header on it, and nothing
+ * is charged.
+ *
  */
 export const retryDelivery = <ThrowOnError extends boolean = false>(options: Options<RetryDeliveryData, ThrowOnError>): RequestResult<RetryDeliveryResponses, RetryDeliveryErrors, ThrowOnError> => (options.client ?? client).post<RetryDeliveryResponses, RetryDeliveryErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -517,6 +539,15 @@ export const getDelivery = <ThrowOnError extends boolean = false>(options: Optio
  * `scheduled`, and passing the literal string `now` dispatches
  * immediately. Once the delivery has left that status the window is fixed
  * and this is a `409 not_reschedulable`.
+ *
+ * While the courier network is closed in the store's area, moving the
+ * pickup to a time inside the closure, or sending `now`, is refused with
+ * `409 courier_network_closed`, and the delivery is left as it was.
+ * `error.message` names the closure and the reopening, as an ISO 8601
+ * instant in the store's own time zone. It is not `retryable`: the
+ * identical request fails until the network reopens. A `pickup_ready_at`
+ * at or after the reopening is accepted. Changing only `dropoff.notes` is
+ * never refused for it.
  *
  * `dropoff.notes` is the one thing you can still tell a courier after the
  * order is out: a corrected phone number, a gate they will not find. Up
@@ -918,6 +949,18 @@ export const ping = <ThrowOnError extends boolean = false>(options?: Options<Pin
  * request couriers right now. It is not `retryable`: the identical call
  * fails until the plan is paid or restarted, or the cycle renews. See
  * [Plan and billing](https://docs.listo.delivery/en/guides/plan-and-billing).
+ *
+ * While the courier network is closed in the store's area (a closure
+ * Listo announces ahead, such as Christmas Eve and New Year's Eve), a
+ * quote for a pickup now, or for a `pickup_ready_at` inside the closure,
+ * is refused with `409 courier_network_closed` and nothing is priced.
+ * `error.message` names the closure and the reopening, as an ISO 8601
+ * instant in the store's own time zone. It is not `retryable`, which
+ * here means a retry right now: the identical call fails until the
+ * network reopens, so wait for that time instead of polling. There is no
+ * `Retry-After` header on it. A `pickup_ready_at` at or after the
+ * reopening is accepted while the closure runs, and a store in test mode
+ * is never refused.
  *
  * A `prepaid` or `card` order, or a quote with no `payment_method` (which
  * is judged as `prepaid`, because only a prepaid delivery can book it),
