@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.ts';
-import type { AcceptOrderData, AcceptOrderErrors, AcceptOrderResponses, CancelDeliveryData, CancelDeliveryErrors, CancelDeliveryResponses, CancelStorePlanData, CancelStorePlanErrors, CancelStorePlanResponses, CreateCardOnboardingData, CreateCardOnboardingErrors, CreateCardOnboardingResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateConnectRequestData, CreateConnectRequestErrors, CreateConnectRequestResponses, CreateDeliveryData, CreateDeliveryErrors, CreateDeliveryResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateStoreCardOnboardingData, CreateStoreCardOnboardingErrors, CreateStoreCardOnboardingResponses, CreateStoreData, CreateStoreErrors, CreateStoreOwnerData, CreateStoreOwnerErrors, CreateStoreOwnerResponses, CreateStoreResponses, CreateWithdrawalData, CreateWithdrawalErrors, CreateWithdrawalResponses, GetBalanceData, GetBalanceErrors, GetBalanceResponses, GetCardStatusData, GetCardStatusErrors, GetCardStatusResponses, GetDeliveryData, GetDeliveryErrors, GetDeliveryResponses, GetEventData, GetEventResponses, GetOrderData, GetOrderErrors, GetOrderResponses, GetRequestLogData, GetRequestLogResponses, GetStoreBalanceData, GetStoreBalanceErrors, GetStoreBalanceResponses, GetStoreCardStatusData, GetStoreCardStatusErrors, GetStoreCardStatusResponses, GetStoreData, GetStoreErrors, GetStoreResponses, GetWithdrawalData, GetWithdrawalErrors, GetWithdrawalResponses, ListDeliveriesData, ListDeliveriesErrors, ListDeliveriesResponses, ListEventsData, ListEventsErrors, ListEventsResponses, ListLedgerEntriesData, ListLedgerEntriesErrors, ListLedgerEntriesResponses, ListOrdersData, ListOrdersErrors, ListOrdersResponses, ListRequestLogsData, ListRequestLogsErrors, ListRequestLogsResponses, ListStoreLedgerEntriesData, ListStoreLedgerEntriesErrors, ListStoreLedgerEntriesResponses, ListStoresData, ListStoresErrors, ListStoresResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWithdrawalsData, ListWithdrawalsErrors, ListWithdrawalsResponses, PingData, PingErrors, PingResponses, ReactivateStorePlanData, ReactivateStorePlanErrors, ReactivateStorePlanResponses, RefundDeliveryData, RefundDeliveryErrors, RefundDeliveryResponses, RejectOrderData, RejectOrderErrors, RejectOrderResponses, RescheduleDeliveryData, RescheduleDeliveryErrors, RescheduleDeliveryResponses, ResendEventData, ResendEventErrors, ResendEventResponses, RetryDeliveryData, RetryDeliveryErrors, RetryDeliveryResponses, SendTestWebhookData, SendTestWebhookErrors, SendTestWebhookResponses, UndoStorePlanCancellationData, UndoStorePlanCancellationErrors, UndoStorePlanCancellationResponses, UpdateStoreData, UpdateStoreErrors, UpdateStoreResponses } from './types.gen.ts';
+import type { AcceptOrderData, AcceptOrderErrors, AcceptOrderResponses, CancelDeliveryData, CancelDeliveryErrors, CancelDeliveryResponses, CancelStorePlanData, CancelStorePlanErrors, CancelStorePlanResponses, CreateCardOnboardingData, CreateCardOnboardingErrors, CreateCardOnboardingResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateConnectRequestData, CreateConnectRequestErrors, CreateConnectRequestResponses, CreateDeliveryData, CreateDeliveryErrors, CreateDeliveryResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateStoreCardOnboardingData, CreateStoreCardOnboardingErrors, CreateStoreCardOnboardingResponses, CreateStoreData, CreateStoreErrors, CreateStoreOwnerData, CreateStoreOwnerErrors, CreateStoreOwnerResponses, CreateStoreProductsData, CreateStoreProductsErrors, CreateStoreProductsResponses, CreateStoreResponses, CreateWithdrawalData, CreateWithdrawalErrors, CreateWithdrawalResponses, GetBalanceData, GetBalanceErrors, GetBalanceResponses, GetCardStatusData, GetCardStatusErrors, GetCardStatusResponses, GetDeliveryData, GetDeliveryErrors, GetDeliveryResponses, GetEventData, GetEventResponses, GetOrderData, GetOrderErrors, GetOrderResponses, GetRequestLogData, GetRequestLogResponses, GetStoreBalanceData, GetStoreBalanceErrors, GetStoreBalanceResponses, GetStoreCardStatusData, GetStoreCardStatusErrors, GetStoreCardStatusResponses, GetStoreData, GetStoreErrors, GetStoreResponses, GetWithdrawalData, GetWithdrawalErrors, GetWithdrawalResponses, ListDeliveriesData, ListDeliveriesErrors, ListDeliveriesResponses, ListEventsData, ListEventsErrors, ListEventsResponses, ListLedgerEntriesData, ListLedgerEntriesErrors, ListLedgerEntriesResponses, ListOrdersData, ListOrdersErrors, ListOrdersResponses, ListRequestLogsData, ListRequestLogsErrors, ListRequestLogsResponses, ListStoreCategoriesData, ListStoreCategoriesErrors, ListStoreCategoriesResponses, ListStoreLedgerEntriesData, ListStoreLedgerEntriesErrors, ListStoreLedgerEntriesResponses, ListStoreProductsData, ListStoreProductsErrors, ListStoreProductsResponses, ListStoresData, ListStoresErrors, ListStoresResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWithdrawalsData, ListWithdrawalsErrors, ListWithdrawalsResponses, PingData, PingErrors, PingResponses, ReactivateStorePlanData, ReactivateStorePlanErrors, ReactivateStorePlanResponses, RefundDeliveryData, RefundDeliveryErrors, RefundDeliveryResponses, RejectOrderData, RejectOrderErrors, RejectOrderResponses, RescheduleDeliveryData, RescheduleDeliveryErrors, RescheduleDeliveryResponses, ResendEventData, ResendEventErrors, ResendEventResponses, RetryDeliveryData, RetryDeliveryErrors, RetryDeliveryResponses, SendTestWebhookData, SendTestWebhookErrors, SendTestWebhookResponses, UndoStorePlanCancellationData, UndoStorePlanCancellationErrors, UndoStorePlanCancellationResponses, UpdateStoreData, UpdateStoreErrors, UpdateStoreProductsData, UpdateStoreProductsErrors, UpdateStoreProductsResponses, UpdateStoreResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -905,9 +905,12 @@ export const acceptOrder = <ThrowOnError extends boolean = false>(options: Optio
  * `note`, the restaurant's own words, which the customer reads; no other
  * reason takes one. `out_of_stock` needs `out_of_stock_lines`, the `id`
  * of each line that ran out (the `id` of an element of the order's
- * `lines`): those dishes are taken off the menu at that store until it
- * next opens. Naming a line by its `id` means the same line however the
- * order changed after you read it. A line that is not on this order is
+ * `lines`). A dish the store counts (`stock` on the dish is a number)
+ * is set to `0` and stays sold out until somebody restocks it: opening
+ * the store does not bring it back. A dish the store does not count is
+ * taken off the menu at that store until it next opens. Naming a line by
+ * its `id` means the same line however the order changed after you read
+ * it. A line that is not on this order is
  * `422 validation_failed` naming `out_of_stock_lines`.
  *
  * `unanswered` is not a reason you can send: it is what an order nobody
@@ -1374,6 +1377,22 @@ export const getStoreBalance = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
+ * List a store's menu sections
+ *
+ * The sections of the menu, keyset-paginated, in the menu's own order:
+ * lowest `position` first, and sections that share a position in the
+ * order they were created. (The other lists of this API page newest
+ * first; this one does not.) A section is addressed by its name when you
+ * create or move a dish.
+ *
+ */
+export const listStoreCategories = <ThrowOnError extends boolean = false>(options: Options<ListStoreCategoriesData, ThrowOnError>): RequestResult<ListStoreCategoriesResponses, ListStoreCategoriesErrors, ThrowOnError> => (options.client ?? client).get<ListStoreCategoriesResponses, ListStoreCategoriesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/stores/{store_id}/categories',
+    ...options
+});
+
+/**
  * List a store's ledger entries
  */
 export const listStoreLedgerEntries = <ThrowOnError extends boolean = false>(options: Options<ListStoreLedgerEntriesData, ThrowOnError>): RequestResult<ListStoreLedgerEntriesResponses, ListStoreLedgerEntriesErrors, ThrowOnError> => (options.client ?? client).get<ListStoreLedgerEntriesResponses, ListStoreLedgerEntriesErrors, ThrowOnError>({
@@ -1512,6 +1531,146 @@ export const cancelStorePlan = <ThrowOnError extends boolean = false>(options: O
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/stores/{store_id}/plan_cancellation',
     ...options
+});
+
+/**
+ * Change dishes and stock
+ *
+ * Changes up to 500 existing dishes in one call. Name each dish by its `sku`
+ * or by its `id` (a dish created in the console may have no sku: name it by
+ * `id` and send a `sku` to give it one). Each item may change the price,
+ * the sale, the stock count, a pause, whether the dish is sold at this
+ * branch, and the dish's name, description and category.
+ *
+ * `stock` sets the count of units Listo may still sell at this branch, and
+ * `null` stops counting the dish. `stock_adjustment` adds (or, negative,
+ * subtracts) atomically and is refused if it would go below zero. Listo
+ * subtracts the units of its own orders from the count when an order is
+ * placed and gives them back to that same count if the order is canceled
+ * or rejected (a count that was cleared, or cleared and set again, since
+ * the order took its units gets nothing back), so when you send a full
+ * count while orders are arriving, send the count you last read as
+ * `expected_stock` beside `stock`: the item is refused with
+ * `stock_changed` (and `details.stock` holds the count now) when the
+ * stored count differs from it at the moment of the write. That is a
+ * check on the current count and never protection against a repeat: a
+ * count that went back to the same value is accepted. To repeat a call
+ * whose answer you lost, send the same body with the same
+ * `Idempotency-Key` within 24 hours, and send only the corrected item
+ * under a new key after a refused item.
+ *
+ * `pause` is `until_tomorrow` or `indefinite`, and `null` lifts a pause
+ * your key set earlier (it never lifts a pause the restaurant or its
+ * register set). A dish at `0` is sold out whether or not it is paused.
+ *
+ * At a restaurant that has only this branch, `price_cents` is the menu price
+ * and `sale` writes the dish's sale. At a branch of a restaurant that runs
+ * several, `price_cents` writes THIS branch's own price and moves no other
+ * branch (the menu price stays as it is, and sending the menu's own price
+ * removes the branch's), but only for a dish that already has a menu price:
+ * a dish with none is refused for that item with `validation_failed` (`param:
+ * price_cents`), so price it first through the store that is the restaurant's
+ * only branch, or in its console. `sale` is refused there with
+ * `sale_not_available_at_branch`. A dish whose price comes from an option
+ * group refuses both with `price_set_by_option_group`.
+ *
+ * A call that passes the request-level checks answers `200` with a
+ * `results` list, one entry per item in the order you sent them, and the
+ * whole call is one transaction: a refused item is answered in its `error`
+ * and skipped (it leaves nothing behind: no field, no sku, no new section)
+ * and the others are applied; the refused item's request id is the
+ * `X-Request-Id` header of this response. An item that names neither `id`
+ * nor `sku` is such a refused item (`validation_failed`, `param: id`), not a
+ * `422` of the whole call. The request-level checks, permissions and
+ * register rules are those of `POST /v1/stores/{store_id}/products`
+ * (including `403`, `404`, `409`, `422` and the `429` throttle with
+ * `Retry-After`), except that a restaurant whose register would overwrite
+ * price, sale, name, description and category refuses those fields item by
+ * item with `menu_managed_by_register` and accepts stock, pauses and
+ * `sold_here`.
+ *
+ */
+export const updateStoreProducts = <ThrowOnError extends boolean = false>(options: Options<UpdateStoreProductsData, ThrowOnError>): RequestResult<UpdateStoreProductsResponses, UpdateStoreProductsErrors, ThrowOnError> => (options.client ?? client).post<UpdateStoreProductsResponses, UpdateStoreProductsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/stores/{store_id}/product_updates',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List a store's dishes
+ *
+ * The dishes of the restaurant this store sells from, newest first,
+ * keyset-paginated, each one as THIS store's branch sees it and as the
+ * restaurant's menu holds it. `name`, `description` and `price_cents` are
+ * what this branch sells the dish as; `menu` holds the menu's own values, so
+ * a branch's own name or price is never mistaken for the menu's.
+ * `current_price_cents` is what a customer pays today, with a running sale
+ * applied. `stock` is the count of units Listo may still sell here, `null`
+ * when the dish is not counted; `0` is sold out.
+ *
+ * `?sku=` narrows the list to the dish with that sku (compared ignoring
+ * upper and lower case). Reading needs no permission beyond a key that can
+ * see the store: it works on a restaurant that has not turned on menu edits.
+ *
+ * A restaurant that does not have the menu feature answers `404 not_found`.
+ *
+ */
+export const listStoreProducts = <ThrowOnError extends boolean = false>(options: Options<ListStoreProductsData, ThrowOnError>): RequestResult<ListStoreProductsResponses, ListStoreProductsErrors, ThrowOnError> => (options.client ?? client).get<ListStoreProductsResponses, ListStoreProductsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/stores/{store_id}/products',
+    ...options
+});
+
+/**
+ * Create dishes
+ *
+ * Creates up to 500 dishes in one call, at the restaurant this store
+ * belongs to. Each item needs a `sku` (so every dish you create can be found
+ * again), a `name`, a `category` (found by its name, ignoring accents and
+ * case, and created at the end of the menu when it does not exist) and a
+ * `price_cents`, which is always the MENU price. It may also start with a
+ * `stock` count, a `pause`, and `sold_here` false.
+ *
+ * At a restaurant that runs several branches, a new dish starts "not sold
+ * here" at every other branch, so one branch's new product is never on sale
+ * anywhere else until it is turned on there.
+ *
+ * A call that passes the request-level checks answers `200` with a
+ * `results` list, one entry per item in the order you sent them, and the
+ * whole call is one transaction: an item that is refused (a sku the
+ * restaurant already holds, a value over a limit, an unknown field) is
+ * answered in its `error` and skipped, the other items are applied, and
+ * the refused item's request id is the `X-Request-Id` header of this
+ * response. The request-level checks answer without reading any item and
+ * write nothing: `401` for a key that is missing or revoked, `403
+ * read_only_key` for a read-only key, `404 not_found` when the store is not
+ * yours in this mode or its restaurant has no menu feature, `422
+ * validation_failed` for a body that is not a list of 1 to 500 objects,
+ * and `429 rate_limited` (with `Retry-After`) past 30 menu writes a minute
+ * from one key.
+ *
+ * The store must be eligible for menu writes (`menu_editable` on the
+ * store), and each call still checks your key and the register:
+ * `403 menu_access_not_granted` when the restaurant connected to you and
+ * its owner has not allowed you to edit its menu, `409
+ * menu_account_not_exclusive` when its account also holds a venue that is
+ * not yours, and `409 menu_managed_by_register` when the branch's menu comes
+ * from its register or the restaurant's register would overwrite what you
+ * create.
+ *
+ */
+export const createStoreProducts = <ThrowOnError extends boolean = false>(options: Options<CreateStoreProductsData, ThrowOnError>): RequestResult<CreateStoreProductsResponses, CreateStoreProductsErrors, ThrowOnError> => (options.client ?? client).post<CreateStoreProductsResponses, CreateStoreProductsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/stores/{store_id}/products',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

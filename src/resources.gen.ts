@@ -1,7 +1,7 @@
 // Generated from Listo's API definition. Do not edit.
 
-import { acceptOrder, cancelDelivery, cancelStorePlan, createCardOnboarding, createConnectRequest, createConnection, createDelivery, createQuote, createStore, createStoreCardOnboarding, createStoreOwner, createWithdrawal, getBalance, getCardStatus, getDelivery, getEvent, getOrder, getRequestLog, getStore, getStoreBalance, getStoreCardStatus, getWithdrawal, listDeliveries, listEvents, listLedgerEntries, listOrders, listRequestLogs, listStoreLedgerEntries, listStores, listWebhookDeliveries, listWithdrawals, ping, reactivateStorePlan, refundDelivery, rejectOrder, rescheduleDelivery, resendEvent, retryDelivery, sendTestWebhook, undoStorePlanCancellation, updateStore } from "./generated/sdk.gen.ts";
-import type { AcceptOrderData, AcceptOrderResponse, CancelDeliveryData, CancelDeliveryResponse, CancelStorePlanData, CancelStorePlanResponse, CreateCardOnboardingData, CreateCardOnboardingResponse, CreateConnectRequestData, CreateConnectRequestResponse, CreateConnectionData, CreateConnectionResponse, CreateDeliveryData, CreateDeliveryResponse, CreateQuoteData, CreateQuoteResponse, CreateStoreCardOnboardingData, CreateStoreCardOnboardingResponse, CreateStoreData, CreateStoreOwnerData, CreateStoreOwnerResponse, CreateStoreResponse, CreateWithdrawalData, CreateWithdrawalResponse, GetBalanceData, GetBalanceResponse, GetCardStatusData, GetCardStatusResponse, GetDeliveryData, GetDeliveryResponse, GetEventData, GetEventResponse, GetOrderData, GetOrderResponse, GetRequestLogData, GetRequestLogResponse, GetStoreBalanceData, GetStoreBalanceResponse, GetStoreCardStatusData, GetStoreCardStatusResponse, GetStoreData, GetStoreResponse, GetWithdrawalData, GetWithdrawalResponse, ListDeliveriesData, ListDeliveriesResponse, ListEventsData, ListEventsResponse, ListLedgerEntriesData, ListLedgerEntriesResponse, ListOrdersData, ListOrdersResponse, ListRequestLogsData, ListRequestLogsResponse, ListStoreLedgerEntriesData, ListStoreLedgerEntriesResponse, ListStoresData, ListStoresResponse, ListWebhookDeliveriesData, ListWebhookDeliveriesResponse, ListWithdrawalsData, ListWithdrawalsResponse, PingData, PingResponse, ReactivateStorePlanData, ReactivateStorePlanResponse, RefundDeliveryData, RefundDeliveryResponse, RejectOrderData, RejectOrderResponse, RescheduleDeliveryData, RescheduleDeliveryResponse, ResendEventData, ResendEventResponse, RetryDeliveryData, RetryDeliveryResponse, SendTestWebhookData, SendTestWebhookResponse, UndoStorePlanCancellationData, UndoStorePlanCancellationResponse, UpdateStoreData, UpdateStoreResponse } from "./generated/types.gen.ts";
+import { acceptOrder, cancelDelivery, cancelStorePlan, createCardOnboarding, createConnectRequest, createConnection, createDelivery, createQuote, createStore, createStoreCardOnboarding, createStoreOwner, createStoreProducts, createWithdrawal, getBalance, getCardStatus, getDelivery, getEvent, getOrder, getRequestLog, getStore, getStoreBalance, getStoreCardStatus, getWithdrawal, listDeliveries, listEvents, listLedgerEntries, listOrders, listRequestLogs, listStoreCategories, listStoreLedgerEntries, listStoreProducts, listStores, listWebhookDeliveries, listWithdrawals, ping, reactivateStorePlan, refundDelivery, rejectOrder, rescheduleDelivery, resendEvent, retryDelivery, sendTestWebhook, undoStorePlanCancellation, updateStore, updateStoreProducts } from "./generated/sdk.gen.ts";
+import type { AcceptOrderData, AcceptOrderResponse, CancelDeliveryData, CancelDeliveryResponse, CancelStorePlanData, CancelStorePlanResponse, CreateCardOnboardingData, CreateCardOnboardingResponse, CreateConnectRequestData, CreateConnectRequestResponse, CreateConnectionData, CreateConnectionResponse, CreateDeliveryData, CreateDeliveryResponse, CreateQuoteData, CreateQuoteResponse, CreateStoreCardOnboardingData, CreateStoreCardOnboardingResponse, CreateStoreData, CreateStoreOwnerData, CreateStoreOwnerResponse, CreateStoreProductsData, CreateStoreProductsResponse, CreateStoreResponse, CreateWithdrawalData, CreateWithdrawalResponse, GetBalanceData, GetBalanceResponse, GetCardStatusData, GetCardStatusResponse, GetDeliveryData, GetDeliveryResponse, GetEventData, GetEventResponse, GetOrderData, GetOrderResponse, GetRequestLogData, GetRequestLogResponse, GetStoreBalanceData, GetStoreBalanceResponse, GetStoreCardStatusData, GetStoreCardStatusResponse, GetStoreData, GetStoreResponse, GetWithdrawalData, GetWithdrawalResponse, ListDeliveriesData, ListDeliveriesResponse, ListEventsData, ListEventsResponse, ListLedgerEntriesData, ListLedgerEntriesResponse, ListOrdersData, ListOrdersResponse, ListRequestLogsData, ListRequestLogsResponse, ListStoreCategoriesData, ListStoreCategoriesResponse, ListStoreLedgerEntriesData, ListStoreLedgerEntriesResponse, ListStoreProductsData, ListStoreProductsResponse, ListStoresData, ListStoresResponse, ListWebhookDeliveriesData, ListWebhookDeliveriesResponse, ListWithdrawalsData, ListWithdrawalsResponse, PingData, PingResponse, ReactivateStorePlanData, ReactivateStorePlanResponse, RefundDeliveryData, RefundDeliveryResponse, RejectOrderData, RejectOrderResponse, RescheduleDeliveryData, RescheduleDeliveryResponse, ResendEventData, ResendEventResponse, RetryDeliveryData, RetryDeliveryResponse, SendTestWebhookData, SendTestWebhookResponse, UndoStorePlanCancellationData, UndoStorePlanCancellationResponse, UpdateStoreData, UpdateStoreProductsData, UpdateStoreProductsResponse, UpdateStoreResponse } from "./generated/types.gen.ts";
 import type { Operation, PlainRequestOptions, RequestOptions, Transport } from "./transport.ts";
 
 /** Every operation: the Hey API function and whether the schema asks for an Idempotency-Key. */
@@ -17,6 +17,7 @@ export const OPS = {
   createStore: { fn: createStore, idempotent: true, method: "POST", path: "/v1/stores" },
   createStoreCardOnboarding: { fn: createStoreCardOnboarding, idempotent: false, method: "POST", path: "/v1/stores/{store_id}/stripe_onboarding" },
   createStoreOwner: { fn: createStoreOwner, idempotent: false, method: "POST", path: "/v1/stores/{store_id}/owner" },
+  createStoreProducts: { fn: createStoreProducts, idempotent: true, method: "POST", path: "/v1/stores/{store_id}/products" },
   createWithdrawal: { fn: createWithdrawal, idempotent: false, method: "POST", path: "/v1/withdrawals" },
   getBalance: { fn: getBalance, idempotent: false, method: "GET", path: "/v1/balance" },
   getCardStatus: { fn: getCardStatus, idempotent: false, method: "GET", path: "/v1/stripe_status" },
@@ -33,7 +34,9 @@ export const OPS = {
   listLedgerEntries: { fn: listLedgerEntries, idempotent: false, method: "GET", path: "/v1/ledger" },
   listOrders: { fn: listOrders, idempotent: false, method: "GET", path: "/v1/orders" },
   listRequestLogs: { fn: listRequestLogs, idempotent: false, method: "GET", path: "/v1/request_logs" },
+  listStoreCategories: { fn: listStoreCategories, idempotent: false, method: "GET", path: "/v1/stores/{store_id}/categories" },
   listStoreLedgerEntries: { fn: listStoreLedgerEntries, idempotent: false, method: "GET", path: "/v1/stores/{store_id}/ledger" },
+  listStoreProducts: { fn: listStoreProducts, idempotent: false, method: "GET", path: "/v1/stores/{store_id}/products" },
   listStores: { fn: listStores, idempotent: false, method: "GET", path: "/v1/stores" },
   listWebhookDeliveries: { fn: listWebhookDeliveries, idempotent: false, method: "GET", path: "/v1/webhook_deliveries" },
   listWithdrawals: { fn: listWithdrawals, idempotent: false, method: "GET", path: "/v1/withdrawals" },
@@ -47,6 +50,7 @@ export const OPS = {
   sendTestWebhook: { fn: sendTestWebhook, idempotent: false, method: "POST", path: "/v1/test_webhooks" },
   undoStorePlanCancellation: { fn: undoStorePlanCancellation, idempotent: false, method: "DELETE", path: "/v1/stores/{store_id}/plan_cancellation" },
   updateStore: { fn: updateStore, idempotent: false, method: "PATCH", path: "/v1/stores/{id}" },
+  updateStoreProducts: { fn: updateStoreProducts, idempotent: true, method: "POST", path: "/v1/stores/{store_id}/product_updates" },
 } as const satisfies Record<string, Operation>;
 
 export class BalanceResource {
@@ -92,6 +96,19 @@ export class CardOnboardingResource {
   /** Read a store's card readiness (GET /v1/stores/{store_id}/stripe_status) */
   statusForStore(storeId: GetStoreCardStatusData["path"]["store_id"], options?: PlainRequestOptions): Promise<GetStoreCardStatusResponse> {
     return this.t.call<GetStoreCardStatusResponse>(OPS.getStoreCardStatus, { path: { store_id: storeId } }, options);
+  }
+}
+
+export class CategoriesResource {
+  private readonly t: Transport;
+
+  constructor(t: Transport) {
+    this.t = t;
+  }
+
+  /** List a store's menu sections (GET /v1/stores/{store_id}/categories) */
+  listForStore(storeId: ListStoreCategoriesData["path"]["store_id"], query?: ListStoreCategoriesData["query"], options?: PlainRequestOptions): Promise<ListStoreCategoriesResponse> {
+    return this.t.call<ListStoreCategoriesResponse>(OPS.listStoreCategories, { path: { store_id: storeId }, query }, options);
   }
 }
 
@@ -233,6 +250,29 @@ export class OrdersResource {
   }
 }
 
+export class ProductsResource {
+  private readonly t: Transport;
+
+  constructor(t: Transport) {
+    this.t = t;
+  }
+
+  /** Create dishes (POST /v1/stores/{store_id}/products) */
+  createForStore(storeId: CreateStoreProductsData["path"]["store_id"], body: CreateStoreProductsData["body"], options?: RequestOptions): Promise<CreateStoreProductsResponse> {
+    return this.t.call<CreateStoreProductsResponse>(OPS.createStoreProducts, { path: { store_id: storeId }, body }, options);
+  }
+
+  /** List a store's dishes (GET /v1/stores/{store_id}/products) */
+  listForStore(storeId: ListStoreProductsData["path"]["store_id"], query?: ListStoreProductsData["query"], options?: PlainRequestOptions): Promise<ListStoreProductsResponse> {
+    return this.t.call<ListStoreProductsResponse>(OPS.listStoreProducts, { path: { store_id: storeId }, query }, options);
+  }
+
+  /** Change dishes and stock (POST /v1/stores/{store_id}/product_updates) */
+  updateForStore(storeId: UpdateStoreProductsData["path"]["store_id"], body: UpdateStoreProductsData["body"], options?: RequestOptions): Promise<UpdateStoreProductsResponse> {
+    return this.t.call<UpdateStoreProductsResponse>(OPS.updateStoreProducts, { path: { store_id: storeId }, body }, options);
+  }
+}
+
 export class QuotesResource {
   private readonly t: Transport;
 
@@ -357,12 +397,14 @@ export class WithdrawalsResource {
 export interface ResourceMap {
   balance: BalanceResource;
   cardOnboarding: CardOnboardingResource;
+  categories: CategoriesResource;
   connectRequests: ConnectRequestsResource;
   connections: ConnectionsResource;
   deliveries: DeliveriesResource;
   events: EventsResource;
   ledger: LedgerResource;
   orders: OrdersResource;
+  products: ProductsResource;
   quotes: QuotesResource;
   requestLogs: RequestLogsResource;
   stores: StoresResource;
@@ -374,12 +416,14 @@ export interface ResourceMap {
 export class Resources {
   readonly balance: BalanceResource;
   readonly cardOnboarding: CardOnboardingResource;
+  readonly categories: CategoriesResource;
   readonly connectRequests: ConnectRequestsResource;
   readonly connections: ConnectionsResource;
   readonly deliveries: DeliveriesResource;
   readonly events: EventsResource;
   readonly ledger: LedgerResource;
   readonly orders: OrdersResource;
+  readonly products: ProductsResource;
   readonly quotes: QuotesResource;
   readonly requestLogs: RequestLogsResource;
   readonly stores: StoresResource;
@@ -391,12 +435,14 @@ export class Resources {
     this.t = t;
     this.balance = replacements.balance ?? new BalanceResource(t);
     this.cardOnboarding = replacements.cardOnboarding ?? new CardOnboardingResource(t);
+    this.categories = replacements.categories ?? new CategoriesResource(t);
     this.connectRequests = replacements.connectRequests ?? new ConnectRequestsResource(t);
     this.connections = replacements.connections ?? new ConnectionsResource(t);
     this.deliveries = replacements.deliveries ?? new DeliveriesResource(t);
     this.events = replacements.events ?? new EventsResource(t);
     this.ledger = replacements.ledger ?? new LedgerResource(t);
     this.orders = replacements.orders ?? new OrdersResource(t);
+    this.products = replacements.products ?? new ProductsResource(t);
     this.quotes = replacements.quotes ?? new QuotesResource(t);
     this.requestLogs = replacements.requestLogs ?? new RequestLogsResource(t);
     this.stores = replacements.stores ?? new StoresResource(t);
