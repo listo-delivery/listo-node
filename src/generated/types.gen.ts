@@ -1141,8 +1141,9 @@ export type Store = {
      * their own Plan Listo) and the restaurant has not bought one yet: the
      * restaurant buys it in its own console, and there is nothing for you
      * to pay or to reactivate. It is also `null` for a store your account
-     * created itself on Listo's self-serve pricing, which needs no plan (a
-     * restaurant that connected to such an account keeps its own plan).
+     * created itself on Listo's self-serve pricing with no monthly fee,
+     * which needs no plan (a restaurant that connected to a self-serve
+     * account keeps its own plan).
      * When it is an object every
      * key is present, and the ones that do not apply are `null`. See
      * [Plan and billing](https://docs.listo.delivery/en/guides/plan-and-billing).
@@ -1479,8 +1480,9 @@ export type StoreEventData = {
      * their own Plan Listo) and the restaurant has not bought one yet: the
      * restaurant buys it in its own console, and there is nothing for you
      * to pay or to reactivate. It is also `null` for a store your account
-     * created itself on Listo's self-serve pricing, which needs no plan (a
-     * restaurant that connected to such an account keeps its own plan).
+     * created itself on Listo's self-serve pricing with no monthly fee,
+     * which needs no plan (a restaurant that connected to a self-serve
+     * account keeps its own plan).
      * When it is an object every
      * key is present, and the ones that do not apply are `null`. See
      * [Plan and billing](https://docs.listo.delivery/en/guides/plan-and-billing).
@@ -1670,7 +1672,10 @@ export type StoreEventData = {
  */
 export type StoreAddOn = {
     /**
-     * `off` is not switched on. `on` is switched on. `ending` is a monthly
+     * `off` is not switched on. `on` is switched on. While the store's
+     * `full_console` is on, `ratings`, `customer_whatsapp` and
+     * `card_payments` read `on` too, at `price_cents` 0, because Full
+     * console includes them. `ending` is a monthly
      * add-on you switched off that keeps running until `ends_on`, the end
      * of the month already paid (`ends_on` is null only while a payment
      * for the next month is still being confirmed). `scheduled` is
@@ -1687,6 +1692,8 @@ export type StoreAddOn = {
      * What the add-on costs, in cents before IVA: per month for a
      * `monthly` add-on and per use for the other two. While it is off this
      * is today's price; once it is on it is the price it was switched on at.
+     * It is 0 for the add-ons that the store's `full_console` includes
+     * while it is on.
      *
      */
     price_cents: number;

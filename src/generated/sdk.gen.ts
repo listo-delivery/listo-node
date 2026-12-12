@@ -1298,11 +1298,12 @@ export const listStores = <ThrowOnError extends boolean = false>(options?: Optio
  * cannot resolve at all is not refused. It is stored as you sent it and
  * located on the first delivery.
  *
- * What a live create does about the store's Plan Listo depends on who
+ * What a live create does about the store's plan depends on who
  * pays it on your account (see
  * [Plan and billing](https://docs.listo.delivery/en/guides/plan-and-billing)).
  *
- * If you pay your stores' plans, the store starts its Plan Listo. Unless
+ * If you pay your stores' plans (the monthly API plan of Listo's self-serve
+ * pricing, MX$999 plus IVA a month, or Plan Listo), the store starts its plan. Unless
  * Listo granted your account live trial deliveries and you still have
  * some left, its first month is charged to you in this same request, from
  * your live balance or from the card saved on your account. If you do
@@ -1327,10 +1328,11 @@ export const listStores = <ThrowOnError extends boolean = false>(options?: Optio
  * `null`) and the restaurant buys its own Plan Listo in its Listo console.
  * Its deliveries are refused with `402 plan_required` until it does.
  *
- * If your account is on Listo's self-serve pricing, the store you create
- * carries no Plan Listo: it is created with no plan (`plan` is `null`),
- * nothing is charged for a plan, and its deliveries are not refused for
- * lack of one. You pay for each trip and for the add-ons you switch on.
+ * If your account joined Listo's self-serve pricing with no monthly fee,
+ * the store you create carries no plan: it is created with no plan (`plan`
+ * is `null`), nothing is charged for a plan, and its deliveries are not
+ * refused for lack of one. You pay for each trip and for the add-ons you
+ * switch on.
  *
  * A test store has no plan.
  *
@@ -1404,7 +1406,16 @@ export const getStore = <ThrowOnError extends boolean = false>(options: Options<
  * last day, and the store goes from `full` to `wallet` that day. Switching
  * Restaurant balance on while Full console is on is refused with
  * `422 validation_failed` and `param: "add_ons.wallet"`, because Full
- * console includes it. On a test store they read `available: false`, and
+ * console includes it, and so is switching `ratings` on (`422
+ * validation_failed`, `param: "add_ons.ratings"`): while Full console is
+ * on, the food rating, the WhatsApp updates and the payment links are
+ * included in it, with no charge of their own on any of the store's
+ * deliveries or payments, the ones you create through the API included,
+ * and the rating still reaches you on the delivery and by webhook.
+ * Switching `full_console` on while the store pays for `ratings` ends that
+ * monthly add-on with no refund. On a store of an account on monthly
+ * terms, `full_console` is the store's Plan Listo and it replaces the
+ * store's monthly API plan, never charged on top of it. On a test store they read `available: false`, and
  * asking to switch either on is refused with `422 validation_failed` and
  * `param: "add_ons.wallet"` or `"add_ons.full_console"`, before anything
  * is changed or charged. A request that switches on more than one add-on
