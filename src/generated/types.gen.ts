@@ -4,7 +4,7 @@ export type ClientOptions = {
     baseUrl: 'https://api.listo.delivery' | (string & {});
 };
 
-export type Webhooks = DeliveryStatusChangedWebhookRequest | DeliveryUpdatedWebhookRequest | DeliveryCourierLocationWebhookRequest | DeliveryMessageSkippedWebhookRequest | DeliveryRatedWebhookRequest | DeliveryCreatedWebhookRequest | OrderStatusChangedWebhookRequest | WithdrawalUpdatedWebhookRequest | StoreUpdatedWebhookRequest | PostStoreConnectedWebhookRequest;
+export type Webhooks = DeliveryStatusChangedWebhookRequest | DeliveryUpdatedWebhookRequest | DeliveryCourierLocationWebhookRequest | DeliveryMessageSkippedWebhookRequest | DeliveryRatedWebhookRequest | DeliveryCreatedWebhookRequest | OrderStatusChangedWebhookRequest | ConversationHandedToPersonWebhookRequest | ConversationHandoffEndedWebhookRequest | WithdrawalUpdatedWebhookRequest | StoreUpdatedWebhookRequest | PostStoreConnectedWebhookRequest;
 
 /**
  * Every event your webhook endpoint receives, and every event the
@@ -34,7 +34,11 @@ export type WebhookEvent = ({
     type: 'delivery.created';
 } & DeliveryCreatedEvent) | ({
     type: 'order.status_changed';
-} & OrderStatusChangedEvent);
+} & OrderStatusChangedEvent) | ({
+    type: 'conversation.handed_to_person';
+} & ConversationHandedToPersonEvent) | ({
+    type: 'conversation.handoff_ended';
+} & ConversationHandoffEndedEvent);
 
 /**
  * The fields every event shares. Delivery is at-least-once and unordered
@@ -139,6 +143,22 @@ export type OrderStatusChangedEvent = WebhookEventEnvelope & {
      */
     type: 'order.status_changed';
     data: OrderStatusChanged;
+};
+
+export type ConversationHandedToPersonEvent = WebhookEventEnvelope & {
+    /**
+     * Which event this is.
+     */
+    type: 'conversation.handed_to_person';
+    data: Handoff;
+};
+
+export type ConversationHandoffEndedEvent = WebhookEventEnvelope & {
+    /**
+     * Which event this is.
+     */
+    type: 'conversation.handoff_ended';
+    data: Handoff;
 };
 
 /**
@@ -2162,6 +2182,152 @@ export type DeliveryList = {
 };
 
 /**
+ * One time the WhatsApp assistant stopped in a customer's chat at one of
+ * your stores and handed it to a person. It is the object of the
+ * `conversation.handed_to_person` and `conversation.handoff_ended` events;
+ * it carries no numeric id of ours, and `id` is the only handle.
+ *
+ * Every field is read when the object is written, so an event carries the
+ * hand-off as it was at that moment, and a later event or a read of the
+ * same hand-off can differ: `customer_told` can turn false (the line that
+ * told the customer can fail to arrive), `order_id` and `summary` follow
+ * the chat. `ended_at` and `ended_by` of an ended hand-off do not change
+ * once you were told them.
+ *
+ * A hand-off is `open` while the chat still needs a person, and `ended`
+ * once it does not. A stop the clock gave back leaves the chat waiting
+ * for a person, so its hand-off stays `open` until the chat is cleared.
+ *
+ * `conversation_url` is the console address of the chat, for a person
+ * signed in to the restaurant. It is the one place a numeric id of ours
+ * appears, as part of that address, and never as a field to address
+ * anything by. Nobody else can open it.
+ *
+ */
+export type Handoff = {
+    /**
+     * The hand-off id, `hof_` prefixed.
+     */
+    id: string;
+    /**
+     * The `cnv_` id of the customer's chat. Every hand-off of one chat
+     * carries the same one.
+     *
+     */
+    conversation_id: string;
+    /**
+     * The `st_` id of the store the chat was at when the assistant
+     * stopped. Null when the chat had not chosen a branch of the
+     * restaurant yet.
+     *
+     */
+    store_id: string | null;
+    /**
+     * True when the store was in test mode when the assistant stopped, and
+     * false for a live one. It does not change if the store later
+     * changes mode.
+     *
+     */
+    test: boolean;
+    /**
+     * `open`: the chat still needs a person. `ended`: it no longer does,
+     * and `ended_at` and `ended_by` say when and how. An ended hand-off
+     * never reopens.
+     *
+     */
+    status: 'open' | 'ended';
+    /**
+     * `assistant_paused`: the assistant stopped answering in this chat
+     * until it is handed back. `assistant_continues`: she keeps answering
+     * and a person owes the chat something as well, such as a question
+     * she could not answer.
+     *
+     */
+    kind: 'assistant_paused' | 'assistant_continues';
+    /**
+     * Whether the customer was told a person will write. It is read when
+     * the object is written and can turn false after the first event: the
+     * line that told them can fail to arrive.
+     *
+     */
+    customer_told: boolean;
+    /**
+     * One sentence saying why the assistant stopped, for the person who
+     * takes the chat, in the restaurant's language (`summary_locale`).
+     * It never quotes the customer's own words. Null when the reason is
+     * not known.
+     *
+     */
+    summary: string | null;
+    /**
+     * The language `summary` is written in. Null exactly when `summary` is.
+     */
+    summary_locale: 'es-MX' | 'en' | null;
+    /**
+     * The assistant's own one-sentence reason for handing the chat over,
+     * exactly as she wrote it, in `reason_locale`. Null when she gave
+     * none.
+     *
+     */
+    reason: string | null;
+    /**
+     * The language `reason` is written in. Null exactly when `reason` is.
+     */
+    reason_locale: 'es-MX' | 'en' | null;
+    /**
+     * Who wrote to the restaurant.
+     */
+    customer: {
+        /**
+         * The customer's name, when the restaurant has one for this number.
+         */
+        name: string | null;
+        /**
+         * E.164.
+         */
+        phone: string;
+    };
+    /**
+     * The `ord_` id of the customer's newest order that is still in
+     * progress at one of your stores in the same mode, when there is one,
+     * so your screen can show the chat beside its order. Null when the
+     * customer has none.
+     *
+     */
+    order_id: string | null;
+    /**
+     * The console address of the chat, for a person signed in to the
+     * restaurant. Anybody else gets a not found. It is an address to open
+     * and not an id to store: its path carries a number of ours.
+     *
+     */
+    conversation_url: string;
+    /**
+     * When the assistant stopped.
+     */
+    stopped_at: string;
+    /**
+     * When the chat stopped needing a person. Null while the hand-off is `open`.
+     */
+    ended_at: string | null;
+    /**
+     * The act that made the chat stop needing a person. `handed_back`: a
+     * person at the restaurant gave the chat back to the assistant.
+     * `resolved`: a person marked it as handled. `timed_out`: the
+     * assistant's stop ran out its time and nobody was left waiting.
+     * `assistant_switched_off`: a person switched the assistant off for
+     * this chat, so it is theirs. `cleared_automatically`: the restaurant
+     * answered, or nothing was left to answer, and Listo cleared it.
+     * `customer_moved_on`: the customer wrote about something else and
+     * the assistant took the chat back. `limit_raised`: the stop was
+     * about an order amount above the limit and Listo raised it. Null
+     * while the hand-off is `open`.
+     *
+     */
+    ended_by: 'handed_back' | 'resolved' | 'timed_out' | 'assistant_switched_off' | 'cleared_automatically' | 'customer_moved_on' | 'limit_raised' | null;
+};
+
+/**
  * The shape of an order as an `order.status_changed` event carries it:
  * every field of `Order`, with the `id` of each line optional.
  *
@@ -2711,6 +2877,21 @@ export type Order = {
      *
      */
     delivery_id: string | null;
+};
+
+/**
+ * One page of hand-offs, newest first by when the assistant stopped.
+ */
+export type HandoffList = {
+    data: Array<Handoff>;
+    /**
+     * True when a further page exists.
+     */
+    has_more: boolean;
+    /**
+     * Pass as `cursor` to read the next page. Null on the last page.
+     */
+    cursor: string | null;
 };
 
 /**
@@ -3692,7 +3873,7 @@ export type SendTestWebhookRequest = {
     /**
      * The published event type to send a sample of.
      */
-    type: 'delivery.status_changed' | 'delivery.updated' | 'delivery.courier_location' | 'withdrawal.updated' | 'store.updated' | 'store.connected' | 'delivery.message_skipped' | 'delivery.rated' | 'delivery.created' | 'order.status_changed';
+    type: 'delivery.status_changed' | 'delivery.updated' | 'delivery.courier_location' | 'withdrawal.updated' | 'store.updated' | 'store.connected' | 'delivery.message_skipped' | 'delivery.rated' | 'delivery.created' | 'order.status_changed' | 'conversation.handed_to_person' | 'conversation.handoff_ended';
     /**
      * Whether the event is also sent to your webhook URL. `true`, the
      * default, sends it. `false` records the event and sends nothing to
@@ -3858,7 +4039,7 @@ export type WebhookDelivery = {
     /**
      * The type of that event.
      */
-    event_type: 'delivery.status_changed' | 'delivery.updated' | 'delivery.courier_location' | 'withdrawal.updated' | 'store.updated' | 'store.connected' | 'delivery.message_skipped' | 'delivery.rated' | 'delivery.created' | 'order.status_changed';
+    event_type: 'delivery.status_changed' | 'delivery.updated' | 'delivery.courier_location' | 'withdrawal.updated' | 'store.updated' | 'store.connected' | 'delivery.message_skipped' | 'delivery.rated' | 'delivery.created' | 'order.status_changed' | 'conversation.handed_to_person' | 'conversation.handoff_ended';
     /**
      * Which attempt this is for the event, counted from 1 in the order they
      * were made. A resend continues the count.
@@ -4343,7 +4524,7 @@ export type ListEventsData = {
         /**
          * Only events of one published type, such as `delivery.status_changed`. A value that is not a published type matches nothing. `delivery.courier_location` is left out of an unfiltered list and comes back only when you ask for it here.
          */
-        type?: 'delivery.status_changed' | 'delivery.updated' | 'delivery.courier_location' | 'withdrawal.updated' | 'store.updated' | 'store.connected' | 'delivery.message_skipped' | 'delivery.rated' | 'delivery.created' | 'order.status_changed';
+        type?: 'delivery.status_changed' | 'delivery.updated' | 'delivery.courier_location' | 'withdrawal.updated' | 'store.updated' | 'store.connected' | 'delivery.message_skipped' | 'delivery.rated' | 'delivery.created' | 'order.status_changed' | 'conversation.handed_to_person' | 'conversation.handoff_ended';
         /**
          * Only the events about one delivery, by its `dlv_` id. An id that is not one of your deliveries in this mode is `404 not_found`.
          */
@@ -4352,6 +4533,10 @@ export type ListEventsData = {
          * Only the events about one order, by its `ord_` id. An id that is not one of your orders in this mode is `404 not_found`.
          */
         order_id?: string;
+        /**
+         * Only the events about one hand-off, by its `hof_` id: its opening and its ending. An id that is not one of your hand-offs in this mode is `404 not_found`.
+         */
+        handoff_id?: string;
         /**
          * Only events recorded at or after this instant (ISO-8601). A value that does not parse is `422 validation_failed` with `param: "created_after"`.
          */
@@ -4448,6 +4633,86 @@ export type GetEventResponses = {
 };
 
 export type GetEventResponse = GetEventResponses[keyof GetEventResponses];
+
+export type ListHandoffsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Only hand-offs in this status: `open` while the chat still needs a person, `ended` once it does not. Any other value matches nothing.
+         */
+        status?: 'open' | 'ended';
+        /**
+         * Only this store's hand-offs, by its `st_` id as the hand-off carries it, which keeps matching after the store leaves your account. An id that is neither one of your stores in this mode nor carried by one of your hand-offs in this mode is `404 not_found`.
+         */
+        store_id?: string;
+        /**
+         * Only hand-offs that began at or after this instant (ISO-8601), the instant the assistant stopped. A value that does not parse is `422 validation_failed` with `param: "created_after"`.
+         */
+        created_after?: string;
+        /**
+         * Only hand-offs that began at or before this instant (ISO-8601), the instant the assistant stopped. A value that does not parse is `422 validation_failed` with `param: "created_before"`.
+         */
+        created_before?: string;
+        /**
+         * The `cursor` of the previous page, to read the next one. Opaque: never build or parse one. A value that does not parse is `422 validation_failed` with `param: "cursor"`.
+         */
+        cursor?: string;
+    };
+    url: '/v1/handoffs';
+};
+
+export type ListHandoffsErrors = {
+    /**
+     * No object with that id exists for this key (`not_found`). Another account's objects are indistinguishable from ones that never existed.
+     */
+    404: ErrorResponse;
+    /**
+     * The request was understood and refused. `error.code` says why and `error.param` names the offending field when one applies.
+     */
+    422: ErrorResponse;
+};
+
+export type ListHandoffsError = ListHandoffsErrors[keyof ListHandoffsErrors];
+
+export type ListHandoffsResponses = {
+    /**
+     * The request succeeded.
+     */
+    200: HandoffList;
+};
+
+export type ListHandoffsResponse = ListHandoffsResponses[keyof ListHandoffsResponses];
+
+export type GetHandoffData = {
+    body?: never;
+    path: {
+        /**
+         * The hand-off's `hof_` id. A hand-off that is not yours, was opened in the other mode or at a store before it joined you is `404 not_found`.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/v1/handoffs/{id}';
+};
+
+export type GetHandoffErrors = {
+    /**
+     * No object with that id exists for this key (`not_found`). Another account's objects are indistinguishable from ones that never existed.
+     */
+    404: ErrorResponse;
+};
+
+export type GetHandoffError = GetHandoffErrors[keyof GetHandoffErrors];
+
+export type GetHandoffResponses = {
+    /**
+     * The request succeeded.
+     */
+    200: Handoff;
+};
+
+export type GetHandoffResponse = GetHandoffResponses[keyof GetHandoffResponses];
 
 export type ListLedgerEntriesData = {
     body?: never;
@@ -5750,6 +6015,24 @@ export type OrderStatusChangedWebhookPayload = OrderStatusChangedEvent;
 export type OrderStatusChangedWebhookRequest = {
     body: OrderStatusChangedWebhookPayload;
     key: 'order.status_changed';
+    path?: never;
+    query?: never;
+};
+
+export type ConversationHandedToPersonWebhookPayload = ConversationHandedToPersonEvent;
+
+export type ConversationHandedToPersonWebhookRequest = {
+    body: ConversationHandedToPersonWebhookPayload;
+    key: 'conversation.handed_to_person';
+    path?: never;
+    query?: never;
+};
+
+export type ConversationHandoffEndedWebhookPayload = ConversationHandoffEndedEvent;
+
+export type ConversationHandoffEndedWebhookRequest = {
+    body: ConversationHandoffEndedWebhookPayload;
+    key: 'conversation.handoff_ended';
     path?: never;
     query?: never;
 };

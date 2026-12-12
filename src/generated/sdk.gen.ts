@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.ts';
-import type { AcceptOrderData, AcceptOrderErrors, AcceptOrderResponses, CancelDeliveryData, CancelDeliveryErrors, CancelDeliveryResponses, CancelStorePlanData, CancelStorePlanErrors, CancelStorePlanResponses, CreateCardOnboardingData, CreateCardOnboardingErrors, CreateCardOnboardingResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateConnectRequestData, CreateConnectRequestErrors, CreateConnectRequestResponses, CreateDeliveryData, CreateDeliveryErrors, CreateDeliveryResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateStoreCardOnboardingData, CreateStoreCardOnboardingErrors, CreateStoreCardOnboardingResponses, CreateStoreData, CreateStoreErrors, CreateStoreOwnerData, CreateStoreOwnerErrors, CreateStoreOwnerResponses, CreateStoreProductsData, CreateStoreProductsErrors, CreateStoreProductsResponses, CreateStoreResponses, CreateWithdrawalData, CreateWithdrawalErrors, CreateWithdrawalResponses, GetBalanceData, GetBalanceErrors, GetBalanceResponses, GetCardStatusData, GetCardStatusErrors, GetCardStatusResponses, GetDeliveryData, GetDeliveryErrors, GetDeliveryResponses, GetEventData, GetEventResponses, GetOrderData, GetOrderErrors, GetOrderResponses, GetRequestLogData, GetRequestLogResponses, GetStoreBalanceData, GetStoreBalanceErrors, GetStoreBalanceResponses, GetStoreCardStatusData, GetStoreCardStatusErrors, GetStoreCardStatusResponses, GetStoreData, GetStoreErrors, GetStoreResponses, GetWithdrawalData, GetWithdrawalErrors, GetWithdrawalResponses, ListDeliveriesData, ListDeliveriesErrors, ListDeliveriesResponses, ListEventsData, ListEventsErrors, ListEventsResponses, ListLedgerEntriesData, ListLedgerEntriesErrors, ListLedgerEntriesResponses, ListOrdersData, ListOrdersErrors, ListOrdersResponses, ListRequestLogsData, ListRequestLogsErrors, ListRequestLogsResponses, ListStoreCategoriesData, ListStoreCategoriesErrors, ListStoreCategoriesResponses, ListStoreLedgerEntriesData, ListStoreLedgerEntriesErrors, ListStoreLedgerEntriesResponses, ListStoreProductsData, ListStoreProductsErrors, ListStoreProductsResponses, ListStoresData, ListStoresErrors, ListStoresResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWithdrawalsData, ListWithdrawalsErrors, ListWithdrawalsResponses, PingData, PingErrors, PingResponses, ReactivateStorePlanData, ReactivateStorePlanErrors, ReactivateStorePlanResponses, RefundDeliveryData, RefundDeliveryErrors, RefundDeliveryResponses, RejectOrderData, RejectOrderErrors, RejectOrderResponses, RescheduleDeliveryData, RescheduleDeliveryErrors, RescheduleDeliveryResponses, ResendEventData, ResendEventErrors, ResendEventResponses, RetryDeliveryData, RetryDeliveryErrors, RetryDeliveryResponses, SendTestWebhookData, SendTestWebhookErrors, SendTestWebhookResponses, UndoStorePlanCancellationData, UndoStorePlanCancellationErrors, UndoStorePlanCancellationResponses, UpdateStoreData, UpdateStoreErrors, UpdateStoreProductsData, UpdateStoreProductsErrors, UpdateStoreProductsResponses, UpdateStoreResponses } from './types.gen.ts';
+import type { AcceptOrderData, AcceptOrderErrors, AcceptOrderResponses, CancelDeliveryData, CancelDeliveryErrors, CancelDeliveryResponses, CancelStorePlanData, CancelStorePlanErrors, CancelStorePlanResponses, CreateCardOnboardingData, CreateCardOnboardingErrors, CreateCardOnboardingResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateConnectRequestData, CreateConnectRequestErrors, CreateConnectRequestResponses, CreateDeliveryData, CreateDeliveryErrors, CreateDeliveryResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateStoreCardOnboardingData, CreateStoreCardOnboardingErrors, CreateStoreCardOnboardingResponses, CreateStoreData, CreateStoreErrors, CreateStoreOwnerData, CreateStoreOwnerErrors, CreateStoreOwnerResponses, CreateStoreProductsData, CreateStoreProductsErrors, CreateStoreProductsResponses, CreateStoreResponses, CreateWithdrawalData, CreateWithdrawalErrors, CreateWithdrawalResponses, GetBalanceData, GetBalanceErrors, GetBalanceResponses, GetCardStatusData, GetCardStatusErrors, GetCardStatusResponses, GetDeliveryData, GetDeliveryErrors, GetDeliveryResponses, GetEventData, GetEventResponses, GetHandoffData, GetHandoffErrors, GetHandoffResponses, GetOrderData, GetOrderErrors, GetOrderResponses, GetRequestLogData, GetRequestLogResponses, GetStoreBalanceData, GetStoreBalanceErrors, GetStoreBalanceResponses, GetStoreCardStatusData, GetStoreCardStatusErrors, GetStoreCardStatusResponses, GetStoreData, GetStoreErrors, GetStoreResponses, GetWithdrawalData, GetWithdrawalErrors, GetWithdrawalResponses, ListDeliveriesData, ListDeliveriesErrors, ListDeliveriesResponses, ListEventsData, ListEventsErrors, ListEventsResponses, ListHandoffsData, ListHandoffsErrors, ListHandoffsResponses, ListLedgerEntriesData, ListLedgerEntriesErrors, ListLedgerEntriesResponses, ListOrdersData, ListOrdersErrors, ListOrdersResponses, ListRequestLogsData, ListRequestLogsErrors, ListRequestLogsResponses, ListStoreCategoriesData, ListStoreCategoriesErrors, ListStoreCategoriesResponses, ListStoreLedgerEntriesData, ListStoreLedgerEntriesErrors, ListStoreLedgerEntriesResponses, ListStoreProductsData, ListStoreProductsErrors, ListStoreProductsResponses, ListStoresData, ListStoresErrors, ListStoresResponses, ListWebhookDeliveriesData, ListWebhookDeliveriesErrors, ListWebhookDeliveriesResponses, ListWithdrawalsData, ListWithdrawalsErrors, ListWithdrawalsResponses, PingData, PingErrors, PingResponses, ReactivateStorePlanData, ReactivateStorePlanErrors, ReactivateStorePlanResponses, RefundDeliveryData, RefundDeliveryErrors, RefundDeliveryResponses, RejectOrderData, RejectOrderErrors, RejectOrderResponses, RescheduleDeliveryData, RescheduleDeliveryErrors, RescheduleDeliveryResponses, ResendEventData, ResendEventErrors, ResendEventResponses, RetryDeliveryData, RetryDeliveryErrors, RetryDeliveryResponses, SendTestWebhookData, SendTestWebhookErrors, SendTestWebhookResponses, UndoStorePlanCancellationData, UndoStorePlanCancellationErrors, UndoStorePlanCancellationResponses, UpdateStoreData, UpdateStoreErrors, UpdateStoreProductsData, UpdateStoreProductsErrors, UpdateStoreProductsResponses, UpdateStoreResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -607,8 +607,8 @@ export const rescheduleDelivery = <ThrowOnError extends boolean = false>(options
  * carries `test: true`.
  *
  * Filter by `type`, `delivery_id` (the events about one delivery),
- * `order_id` (the events about one order), `created_after` and
- * `created_before`. `delivery.courier_location` is
+ * `order_id` (the events about one order), `handoff_id` (the events about
+ * one hand-off), `created_after` and `created_before`. `delivery.courier_location` is
  * left out of an unfiltered list: it is emitted about every twenty seconds
  * for every trip on the road and is never sent again, so it would bury
  * everything else. Ask for it with `type=delivery.courier_location`.
@@ -674,6 +674,57 @@ export const resendEvent = <ThrowOnError extends boolean = false>(options: Optio
 export const getEvent = <ThrowOnError extends boolean = false>(options: Options<GetEventData, ThrowOnError>): RequestResult<GetEventResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetEventResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/events/{id}',
+    ...options
+});
+
+/**
+ * List handoffs
+ *
+ * The hand-offs of the WhatsApp assistant at your stores, newest first,
+ * keyset-paginated the same way orders are. A hand-off is one time the
+ * assistant stopped in a customer's chat and handed it to a person at the
+ * restaurant. Filter by `status`, `store_id`, `created_after` and
+ * `created_before`.
+ *
+ * `status=open` lists the hand-offs whose chat still needs a person, so a
+ * system that restarts, or that missed a `conversation.handed_to_person`
+ * or `conversation.handoff_ended` event, reads it to rebuild what is
+ * waiting right now and clears anything else it shows. An ending it
+ * missed is not in that list: read it with `status=ended`, with the list
+ * unfiltered, or with `GET /v1/handoffs/{id}`. Any other `status` value
+ * matches nothing.
+ *
+ * The list is newest first by when the assistant stopped, and
+ * `created_after` and `created_before` compare that same instant. A key
+ * reads only the hand-offs opened in its own mode, so a test key does not
+ * see live ones, and a hand-off that began before its store joined your
+ * account is never listed. It changes nothing.
+ *
+ */
+export const listHandoffs = <ThrowOnError extends boolean = false>(options?: Options<ListHandoffsData, ThrowOnError>): RequestResult<ListHandoffsResponses, ListHandoffsErrors, ThrowOnError> => (options?.client ?? client).get<ListHandoffsResponses, ListHandoffsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/handoffs',
+    ...options
+});
+
+/**
+ * Get a handoff
+ *
+ * Fetches one hand-off by its `hof_` id: the customer, a summary of why
+ * the assistant stopped, the assistant's own reason when it gave one, the
+ * newest open order of the chat when it has one, and the console link of
+ * the chat. A hand-off that is not yours, that was opened in the other
+ * mode, or that began before its store joined your account is
+ * `404 not_found`.
+ *
+ * It is the same object the two hand-off events carry, read as it is now:
+ * `status` says whether the chat still needs a person, and `ended_at` and
+ * `ended_by` say when and how it stopped needing one. It changes nothing.
+ *
+ */
+export const getHandoff = <ThrowOnError extends boolean = false>(options: Options<GetHandoffData, ThrowOnError>): RequestResult<GetHandoffResponses, GetHandoffErrors, ThrowOnError> => (options.client ?? client).get<GetHandoffResponses, GetHandoffErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/handoffs/{id}',
     ...options
 });
 

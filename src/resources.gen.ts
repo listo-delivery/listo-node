@@ -1,7 +1,7 @@
 // Generated from Listo's API definition. Do not edit.
 
-import { acceptOrder, cancelDelivery, cancelStorePlan, createCardOnboarding, createConnectRequest, createConnection, createDelivery, createQuote, createStore, createStoreCardOnboarding, createStoreOwner, createStoreProducts, createWithdrawal, getBalance, getCardStatus, getDelivery, getEvent, getOrder, getRequestLog, getStore, getStoreBalance, getStoreCardStatus, getWithdrawal, listDeliveries, listEvents, listLedgerEntries, listOrders, listRequestLogs, listStoreCategories, listStoreLedgerEntries, listStoreProducts, listStores, listWebhookDeliveries, listWithdrawals, ping, reactivateStorePlan, refundDelivery, rejectOrder, rescheduleDelivery, resendEvent, retryDelivery, sendTestWebhook, undoStorePlanCancellation, updateStore, updateStoreProducts } from "./generated/sdk.gen.ts";
-import type { AcceptOrderData, AcceptOrderResponse, CancelDeliveryData, CancelDeliveryResponse, CancelStorePlanData, CancelStorePlanResponse, CreateCardOnboardingData, CreateCardOnboardingResponse, CreateConnectRequestData, CreateConnectRequestResponse, CreateConnectionData, CreateConnectionResponse, CreateDeliveryData, CreateDeliveryResponse, CreateQuoteData, CreateQuoteResponse, CreateStoreCardOnboardingData, CreateStoreCardOnboardingResponse, CreateStoreData, CreateStoreOwnerData, CreateStoreOwnerResponse, CreateStoreProductsData, CreateStoreProductsResponse, CreateStoreResponse, CreateWithdrawalData, CreateWithdrawalResponse, GetBalanceData, GetBalanceResponse, GetCardStatusData, GetCardStatusResponse, GetDeliveryData, GetDeliveryResponse, GetEventData, GetEventResponse, GetOrderData, GetOrderResponse, GetRequestLogData, GetRequestLogResponse, GetStoreBalanceData, GetStoreBalanceResponse, GetStoreCardStatusData, GetStoreCardStatusResponse, GetStoreData, GetStoreResponse, GetWithdrawalData, GetWithdrawalResponse, ListDeliveriesData, ListDeliveriesResponse, ListEventsData, ListEventsResponse, ListLedgerEntriesData, ListLedgerEntriesResponse, ListOrdersData, ListOrdersResponse, ListRequestLogsData, ListRequestLogsResponse, ListStoreCategoriesData, ListStoreCategoriesResponse, ListStoreLedgerEntriesData, ListStoreLedgerEntriesResponse, ListStoreProductsData, ListStoreProductsResponse, ListStoresData, ListStoresResponse, ListWebhookDeliveriesData, ListWebhookDeliveriesResponse, ListWithdrawalsData, ListWithdrawalsResponse, PingData, PingResponse, ReactivateStorePlanData, ReactivateStorePlanResponse, RefundDeliveryData, RefundDeliveryResponse, RejectOrderData, RejectOrderResponse, RescheduleDeliveryData, RescheduleDeliveryResponse, ResendEventData, ResendEventResponse, RetryDeliveryData, RetryDeliveryResponse, SendTestWebhookData, SendTestWebhookResponse, UndoStorePlanCancellationData, UndoStorePlanCancellationResponse, UpdateStoreData, UpdateStoreProductsData, UpdateStoreProductsResponse, UpdateStoreResponse } from "./generated/types.gen.ts";
+import { acceptOrder, cancelDelivery, cancelStorePlan, createCardOnboarding, createConnectRequest, createConnection, createDelivery, createQuote, createStore, createStoreCardOnboarding, createStoreOwner, createStoreProducts, createWithdrawal, getBalance, getCardStatus, getDelivery, getEvent, getHandoff, getOrder, getRequestLog, getStore, getStoreBalance, getStoreCardStatus, getWithdrawal, listDeliveries, listEvents, listHandoffs, listLedgerEntries, listOrders, listRequestLogs, listStoreCategories, listStoreLedgerEntries, listStoreProducts, listStores, listWebhookDeliveries, listWithdrawals, ping, reactivateStorePlan, refundDelivery, rejectOrder, rescheduleDelivery, resendEvent, retryDelivery, sendTestWebhook, undoStorePlanCancellation, updateStore, updateStoreProducts } from "./generated/sdk.gen.ts";
+import type { AcceptOrderData, AcceptOrderResponse, CancelDeliveryData, CancelDeliveryResponse, CancelStorePlanData, CancelStorePlanResponse, CreateCardOnboardingData, CreateCardOnboardingResponse, CreateConnectRequestData, CreateConnectRequestResponse, CreateConnectionData, CreateConnectionResponse, CreateDeliveryData, CreateDeliveryResponse, CreateQuoteData, CreateQuoteResponse, CreateStoreCardOnboardingData, CreateStoreCardOnboardingResponse, CreateStoreData, CreateStoreOwnerData, CreateStoreOwnerResponse, CreateStoreProductsData, CreateStoreProductsResponse, CreateStoreResponse, CreateWithdrawalData, CreateWithdrawalResponse, GetBalanceData, GetBalanceResponse, GetCardStatusData, GetCardStatusResponse, GetDeliveryData, GetDeliveryResponse, GetEventData, GetEventResponse, GetHandoffData, GetHandoffResponse, GetOrderData, GetOrderResponse, GetRequestLogData, GetRequestLogResponse, GetStoreBalanceData, GetStoreBalanceResponse, GetStoreCardStatusData, GetStoreCardStatusResponse, GetStoreData, GetStoreResponse, GetWithdrawalData, GetWithdrawalResponse, ListDeliveriesData, ListDeliveriesResponse, ListEventsData, ListEventsResponse, ListHandoffsData, ListHandoffsResponse, ListLedgerEntriesData, ListLedgerEntriesResponse, ListOrdersData, ListOrdersResponse, ListRequestLogsData, ListRequestLogsResponse, ListStoreCategoriesData, ListStoreCategoriesResponse, ListStoreLedgerEntriesData, ListStoreLedgerEntriesResponse, ListStoreProductsData, ListStoreProductsResponse, ListStoresData, ListStoresResponse, ListWebhookDeliveriesData, ListWebhookDeliveriesResponse, ListWithdrawalsData, ListWithdrawalsResponse, PingData, PingResponse, ReactivateStorePlanData, ReactivateStorePlanResponse, RefundDeliveryData, RefundDeliveryResponse, RejectOrderData, RejectOrderResponse, RescheduleDeliveryData, RescheduleDeliveryResponse, ResendEventData, ResendEventResponse, RetryDeliveryData, RetryDeliveryResponse, SendTestWebhookData, SendTestWebhookResponse, UndoStorePlanCancellationData, UndoStorePlanCancellationResponse, UpdateStoreData, UpdateStoreProductsData, UpdateStoreProductsResponse, UpdateStoreResponse } from "./generated/types.gen.ts";
 import type { Operation, PlainRequestOptions, RequestOptions, Transport } from "./transport.ts";
 
 /** Every operation: the Hey API function and whether the schema asks for an Idempotency-Key. */
@@ -23,6 +23,7 @@ export const OPS = {
   getCardStatus: { fn: getCardStatus, idempotent: false, method: "GET", path: "/v1/stripe_status" },
   getDelivery: { fn: getDelivery, idempotent: false, method: "GET", path: "/v1/deliveries/{id}" },
   getEvent: { fn: getEvent, idempotent: false, method: "GET", path: "/v1/events/{id}" },
+  getHandoff: { fn: getHandoff, idempotent: false, method: "GET", path: "/v1/handoffs/{id}" },
   getOrder: { fn: getOrder, idempotent: false, method: "GET", path: "/v1/orders/{id}" },
   getRequestLog: { fn: getRequestLog, idempotent: false, method: "GET", path: "/v1/request_logs/{id}" },
   getStore: { fn: getStore, idempotent: false, method: "GET", path: "/v1/stores/{id}" },
@@ -31,6 +32,7 @@ export const OPS = {
   getWithdrawal: { fn: getWithdrawal, idempotent: false, method: "GET", path: "/v1/withdrawals/{id}" },
   listDeliveries: { fn: listDeliveries, idempotent: false, method: "GET", path: "/v1/deliveries" },
   listEvents: { fn: listEvents, idempotent: false, method: "GET", path: "/v1/events" },
+  listHandoffs: { fn: listHandoffs, idempotent: false, method: "GET", path: "/v1/handoffs" },
   listLedgerEntries: { fn: listLedgerEntries, idempotent: false, method: "GET", path: "/v1/ledger" },
   listOrders: { fn: listOrders, idempotent: false, method: "GET", path: "/v1/orders" },
   listRequestLogs: { fn: listRequestLogs, idempotent: false, method: "GET", path: "/v1/request_logs" },
@@ -201,6 +203,24 @@ export class EventsResource {
   /** Retrieve a webhook event (GET /v1/events/{id}) */
   retrieve(id: GetEventData["path"]["id"], options?: PlainRequestOptions): Promise<GetEventResponse> {
     return this.t.call<GetEventResponse>(OPS.getEvent, { path: { id: id } }, options);
+  }
+}
+
+export class HandoffsResource {
+  private readonly t: Transport;
+
+  constructor(t: Transport) {
+    this.t = t;
+  }
+
+  /** List handoffs (GET /v1/handoffs) */
+  list(query?: ListHandoffsData["query"], options?: PlainRequestOptions): Promise<ListHandoffsResponse> {
+    return this.t.call<ListHandoffsResponse>(OPS.listHandoffs, { query }, options);
+  }
+
+  /** Get a handoff (GET /v1/handoffs/{id}) */
+  retrieve(id: GetHandoffData["path"]["id"], options?: PlainRequestOptions): Promise<GetHandoffResponse> {
+    return this.t.call<GetHandoffResponse>(OPS.getHandoff, { path: { id: id } }, options);
   }
 }
 
@@ -402,6 +422,7 @@ export interface ResourceMap {
   connections: ConnectionsResource;
   deliveries: DeliveriesResource;
   events: EventsResource;
+  handoffs: HandoffsResource;
   ledger: LedgerResource;
   orders: OrdersResource;
   products: ProductsResource;
@@ -421,6 +442,7 @@ export class Resources {
   readonly connections: ConnectionsResource;
   readonly deliveries: DeliveriesResource;
   readonly events: EventsResource;
+  readonly handoffs: HandoffsResource;
   readonly ledger: LedgerResource;
   readonly orders: OrdersResource;
   readonly products: ProductsResource;
@@ -440,6 +462,7 @@ export class Resources {
     this.connections = replacements.connections ?? new ConnectionsResource(t);
     this.deliveries = replacements.deliveries ?? new DeliveriesResource(t);
     this.events = replacements.events ?? new EventsResource(t);
+    this.handoffs = replacements.handoffs ?? new HandoffsResource(t);
     this.ledger = replacements.ledger ?? new LedgerResource(t);
     this.orders = replacements.orders ?? new OrdersResource(t);
     this.products = replacements.products ?? new ProductsResource(t);
