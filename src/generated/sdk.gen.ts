@@ -796,6 +796,11 @@ export const listLedgerEntries = <ThrowOnError extends boolean = false>(options?
  * order taken before its store joined your account. A key reads only the
  * orders taken in its own mode, so a test key does not see live orders.
  *
+ * To hear about new and changed orders, use the `order.status_changed`
+ * webhook. This list is for catching up after your endpoint was down, not
+ * for reading on a timer: polling spends your request budget (a `304 Not
+ * Modified` answer to `If-None-Match` saves bandwidth but still counts).
+ *
  * An order can change without its `status` changing (the restaurant can
  * add or remove a line, or move the time it promised), so read it again
  * with `GET /v1/orders/{id}` before you act on its lines. Its delivery,
@@ -938,7 +943,9 @@ export const rejectOrder = <ThrowOnError extends boolean = false>(options: Optio
  *
  * Confirms that a key is valid and tells you which world it acts in.
  * Build against this first: it exercises authentication, rate limiting
- * and the error envelope without creating anything.
+ * (per partner and per mode, with the budget in the `x-ratelimit-limit`,
+ * `x-ratelimit-remaining` and `x-ratelimit-reset` headers) and the error
+ * envelope without creating anything.
  *
  * A read-only key can call this and every other `GET`. Any call that
  * creates, changes or cancels something with a read-only key is refused
@@ -1651,7 +1658,13 @@ export const listStoreProducts = <ThrowOnError extends boolean = false>(options:
  * yours in this mode or its restaurant has no menu feature, `422
  * validation_failed` for a body that is not a list of 1 to 500 objects,
  * and `429 rate_limited` (with `Retry-After`) past 30 menu writes a minute
- * from one key.
+ * for your account in that mode (the limit is per partner and per mode,
+ * shared by every key, OAuth connection and CLI token, and every response
+ * to a request with a recognised credential carries `x-ratelimit-limit`,
+ * `x-ratelimit-remaining` and `x-ratelimit-reset`, for whichever of this
+ * call's limit and the overall limit has fewer requests left; a `401` carries
+ * none, and a `429` from an endpoint's own hourly cap carries only
+ * `Retry-After`).
  *
  * The store must be eligible for menu writes (`menu_editable` on the
  * store), and each call still checks your key and the register:

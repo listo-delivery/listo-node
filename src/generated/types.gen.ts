@@ -4015,6 +4015,12 @@ export type CreateConnectionResponse = CreateConnectionResponses[keyof CreateCon
 
 export type ListDeliveriesData = {
     body?: never;
+    headers?: {
+        /**
+         * The `ETag` of a response you already hold. When it still matches, the answer is `304` with no body. The `304` saves bandwidth only: it counts against your rate limit like any other request.
+         */
+        'If-None-Match'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -4252,6 +4258,12 @@ export type RetryDeliveryResponse = RetryDeliveryResponses[keyof RetryDeliveryRe
 
 export type GetDeliveryData = {
     body?: never;
+    headers?: {
+        /**
+         * The `ETag` of a response you already hold. When it still matches, the answer is `304` with no body. The `304` saves bandwidth only: it counts against your rate limit like any other request.
+         */
+        'If-None-Match'?: string;
+    };
     path: {
         id: string;
     };
@@ -4479,6 +4491,12 @@ export type ListLedgerEntriesResponse = ListLedgerEntriesResponses[keyof ListLed
 
 export type ListOrdersData = {
     body?: never;
+    headers?: {
+        /**
+         * The `ETag` of a response you already hold. When it still matches, the answer is `304` with no body. The `304` saves bandwidth only: it counts against your rate limit like any other request.
+         */
+        'If-None-Match'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -4529,6 +4547,12 @@ export type ListOrdersResponse = ListOrdersResponses[keyof ListOrdersResponses];
 
 export type GetOrderData = {
     body?: never;
+    headers?: {
+        /**
+         * The `ETag` of a response you already hold. When it still matches, the answer is `304` with no body. The `304` saves bandwidth only: it counts against your rate limit like any other request.
+         */
+        'If-None-Match'?: string;
+    };
     path: {
         /**
          * The order's `ord_` id. An order that is not yours, was taken in the other mode or has not reached the restaurant yet is `404 not_found`.
@@ -4792,6 +4816,12 @@ export type GetRequestLogResponse = GetRequestLogResponses[keyof GetRequestLogRe
 
 export type ListStoresData = {
     body?: never;
+    headers?: {
+        /**
+         * The `ETag` of a response you already hold. When it still matches, the answer is `304` with no body. The `304` saves bandwidth only: it counts against your rate limit like any other request.
+         */
+        'If-None-Match'?: string;
+    };
     path?: never;
     query?: {
         /**
@@ -4874,6 +4904,12 @@ export type CreateStoreResponse = CreateStoreResponses[keyof CreateStoreResponse
 
 export type GetStoreData = {
     body?: never;
+    headers?: {
+        /**
+         * The `ETag` of a response you already hold. When it still matches, the answer is `304` with no body. The `304` saves bandwidth only: it counts against your rate limit like any other request.
+         */
+        'If-None-Match'?: string;
+    };
     path: {
         id: string;
     };
@@ -5240,7 +5276,7 @@ export type UpdateStoreProductsErrors = {
      */
     422: ErrorResponse;
     /**
-     * More than 30 menu writes a minute from one key, or more than 600 requests a minute (`rate_limited`). Nothing was written. `Retry-After` says how many seconds until you can write again.
+     * More than 30 menu writes a minute for your partner and mode, or more than 600 requests a minute (`rate_limited`). Nothing was written. `Retry-After` says how many seconds until you can write again.
      */
     429: ErrorResponse;
 };
@@ -5322,7 +5358,7 @@ export type CreateStoreProductsErrors = {
      */
     422: ErrorResponse;
     /**
-     * More than 30 menu writes a minute from one key, or more than 600 requests a minute (`rate_limited`). Nothing was written. `Retry-After` says how many seconds until you can write again.
+     * More than 30 menu writes a minute for your partner and mode, or more than 600 requests a minute (`rate_limited`). Nothing was written. `Retry-After` says how many seconds until you can write again.
      */
     429: ErrorResponse;
 };
