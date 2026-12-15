@@ -245,8 +245,8 @@ export type DeliveryMessageSkipped = {
  * that answers a delivery (the create, the fetch, a list row, the
  * reschedule, the cancel, the retry and the refund), so ONE type holds
  * all of them. The `data` of a delivery event is the same object as
- * `DeliverySnapshot`, which differs in one thing: `incentive_cents` is
- * optional there.
+ * `DeliverySnapshot`, which differs in two things: `incentive_cents` and
+ * `tip_iva_cents` are optional there.
  *
  * Every operation returns the whole object. A field that a given call
  * cannot yet have is present and null rather than missing: a create
@@ -387,9 +387,10 @@ export type Delivery = {
     /**
      * The incentive you paid for the courier of this delivery, in Mexican
      * peso cents. It comes out of the balance that pays for your store's
-     * deliveries when the delivery is created, and it is sent to the courier
-     * network with the delivery, so a courier sees it before accepting the
-     * order. It goes whole to the courier, with no margin taken.
+     * deliveries when the delivery is created, plus 16% IVA (read the IVA
+     * as `tip_iva_cents`), and it is sent to the courier network with the
+     * delivery, so a courier sees it before accepting the order. It goes
+     * whole to the courier, with no margin taken and without the IVA.
      * Deliberately OUTSIDE `fee_cents`, which is the delivery fee
      * `business_fee_cents` and `customer_fee_cents` sum back to. 0 when you
      * sent none, and never null on a delivery you read.
@@ -405,11 +406,12 @@ export type Delivery = {
      * The customer's tip for the courier, in Mexican peso cents: what your
      * own checkout collected and you sent on this delivery. It comes out of
      * the balance that pays for your store's deliveries when the delivery is
-     * created, and it is passed to the courier once the delivery is
-     * delivered. If the delivery never is delivered, the amount goes back to
-     * the balance. It goes whole to the courier, with no margin taken, and
-     * is deliberately OUTSIDE `fee_cents`. 0 when you sent none, and never
-     * null.
+     * created, plus 16% IVA (read the IVA as `tip_iva_cents`), and it is
+     * passed to the courier once the delivery is delivered. If the delivery
+     * never is delivered, the amount goes back to the balance with its IVA.
+     * It goes whole to the courier, with no margin taken and without the
+     * IVA, and is deliberately OUTSIDE `fee_cents`. 0 when you sent none,
+     * and never null.
      *
      * On an event recorded before release 1.54.0 (one with no
      * `incentive_cents`) this field is the business's incentive, the only
@@ -417,6 +419,26 @@ export type Delivery = {
      *
      */
     tip_cents: number;
+    /**
+     * The IVA charged on `incentive_cents` plus `tip_cents`, in Mexican peso
+     * cents: 16% on top of each, taken from the same balance with them, and
+     * never sent to the courier, who receives the incentive and the tip
+     * alone (an incentive of `3000` and a tip of `1000` are charged
+     * $30.00 plus $4.80 and $10.00 plus $1.60, so this field is `640`).
+     * Never null. It is 0 on a delivery whose incentive and tip were
+     * charged before December 15, 2026 and have not been charged again
+     * since: a retry charges the IVA on the incentive and the tip the
+     * delivery carries, and from then on this field shows it. It is
+     * deliberately OUTSIDE `fee_cents`, `incentive_cents` and `tip_cents`.
+     * A create or a retry whose balance cannot cover it together with the
+     * rest is refused with `402 insufficient_balance`.
+     *
+     * An event recorded before release 1.63.0 (a resend delivers the stored
+     * event unchanged) does not carry this field: read an absent
+     * `tip_iva_cents` on an event as 0.
+     *
+     */
+    tip_iva_cents?: number;
     /**
      * The order protection charged on this delivery, in Mexican peso
      * cents: 2% of `order_value_cents` plus 16% IVA on an order above
@@ -428,7 +450,7 @@ export type Delivery = {
      * and on any order booked while the charge was off. It is the figure
      * charged when the order was created, so it does not change if the
      * charge is later turned on or off. A create whose balance cannot
-     * cover it together with `business_fee_cents`, `incentive_cents` and `tip_cents` is
+     * cover it together with `business_fee_cents`, `incentive_cents`, `tip_cents` and `tip_iva_cents` is
      * refused with `402 insufficient_balance` and nothing is created. If
      * the order is canceled before the courier picks it up, the charge
      * goes back to the balance; an order that was picked up and then
@@ -3488,11 +3510,11 @@ export type CreateDeliveryRequest = {
      */
     business_fee_cap_cents?: number;
     /**
-     * An incentive for the courier, in centavos, from 0 to 100000. You pay it up front so a courier accepts the order, and the courier sees it before accepting. Allowed on any payment method. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. It is never part of `cash_to_collect_cents` or of what a card customer pays. `incentive_cents` plus `tip_cents` may not be more than 100000, because they are paid to the courier as one tip; a request over that is refused with `422 validation_failed` on `tip_cents`.
+     * An incentive for the courier, in centavos, from 0 to 100000. You pay it up front so a courier accepts the order, and the courier sees it before accepting. Allowed on any payment method. It comes out of your balance, on top of the delivery fee, plus 16% IVA, and goes whole to the courier, without the IVA. It is never part of `cash_to_collect_cents` or of what a card customer pays. `incentive_cents` plus `tip_cents` may not be more than 100000, because they are paid to the courier as one tip; a request over that is refused with `422 validation_failed` on `tip_cents`.
      */
     incentive_cents?: number;
     /**
-     * The tip your customer chose to leave the courier, in centavos, from 0 to 100000. Allowed on any payment method. It comes out of your balance when the delivery is created, on top of the delivery fee, and is passed to the courier once the delivery is delivered; if it never is, the amount goes back to your balance. It is never part of `cash_to_collect_cents` or of what a card customer pays. `incentive_cents` plus `tip_cents` may not be more than 100000, because they are paid to the courier as one tip; a request over that is refused with `422 validation_failed` on `tip_cents`.
+     * The tip your customer chose to leave the courier, in centavos, from 0 to 100000. Allowed on any payment method. It comes out of your balance when the delivery is created, on top of the delivery fee, plus 16% IVA, and is passed to the courier once the delivery is delivered, without the IVA; if it never is, the amount goes back to your balance with its IVA. It is never part of `cash_to_collect_cents` or of what a card customer pays. `incentive_cents` plus `tip_cents` may not be more than 100000, because they are paid to the courier as one tip; a request over that is refused with `422 validation_failed` on `tip_cents`.
      */
     tip_cents?: number;
     /**
@@ -3645,7 +3667,7 @@ export type RejectOrderRequest = {
  */
 export type RetryDeliveryRequest = {
     /**
-     * The courier incentive of the new attempt, in centavos, from 0 to 100000. Leave it out, or send null, to keep the delivery's current incentive. A number replaces it for this attempt, and 0 removes it. It comes out of your balance, on top of the delivery fee, and goes whole to the courier. The incentive plus the delivery's customer tip (`tip_cents`) may not be more than 100000, because they are paid to the courier as one tip; a retry over that is refused with `422 validation_failed` on `incentive_cents`, and the message says the most the incentive may be. A search that is already running cannot take an incentive, and a retry starts a new one.
+     * The courier incentive of the new attempt, in centavos, from 0 to 100000. Leave it out, or send null, to keep the delivery's current incentive. A number replaces it for this attempt, and 0 removes it. It comes out of your balance, on top of the delivery fee, plus 16% IVA, and goes whole to the courier, without the IVA. The incentive plus the delivery's customer tip (`tip_cents`) may not be more than 100000, because they are paid to the courier as one tip; a retry over that is refused with `422 validation_failed` on `incentive_cents`, and the message says the most the incentive may be. A search that is already running cannot take an incentive, and a retry starts a new one.
      */
     incentive_cents?: number | null;
 };
