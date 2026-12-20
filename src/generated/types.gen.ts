@@ -245,8 +245,8 @@ export type DeliveryMessageSkipped = {
  * that answers a delivery (the create, the fetch, a list row, the
  * reschedule, the cancel, the retry and the refund), so ONE type holds
  * all of them. The `data` of a delivery event is the same object as
- * `DeliverySnapshot`, which differs in two things: `incentive_cents` and
- * `tip_iva_cents` are optional there.
+ * `DeliverySnapshot`, which differs in three things: `incentive_cents`,
+ * `tip_iva_cents` and `order_protection_paid_from` are optional there.
  *
  * Every operation returns the whole object. A field that a given call
  * cannot yet have is present and null rather than missing: a create
@@ -443,18 +443,42 @@ export type Delivery = {
      * The order protection charged on this delivery, in Mexican peso
      * cents: 2% of `order_value_cents` plus 16% IVA on an order above
      * $1,000 (a $1,200 order is charged $24.00 plus $3.84 of IVA, which
-     * is `2784`), taken from the balance that pays for your store's
-     * deliveries as its own line and never inside `fee_cents`,
-     * `business_fee_cents` or `customer_fee_cents`. It is the whole
-     * amount that left the balance, IVA included. 0, never null, on an order of $1,000 or less
-     * and on any order booked while the charge was off. It is the figure
-     * charged when the order was created, so it does not change if the
-     * charge is later turned on or off. A create whose balance cannot
-     * cover it together with `business_fee_cents`, `incentive_cents`, `tip_cents` and `tip_iva_cents` is
-     * refused with `402 insufficient_balance` and nothing is created. If
-     * the order is canceled before the courier picks it up, the charge
-     * goes back to the balance; an order that was picked up and then
-     * returned keeps it.
+     * is `2784`), never inside `fee_cents`, `business_fee_cents` or
+     * `customer_fee_cents`. It is the whole amount, IVA included. 0,
+     * never null, on an order of $1,000 or less and on any order booked
+     * while the charge was off. It is the figure charged when the order
+     * was created, so it does not change if the charge is later turned
+     * on or off.
+     *
+     * Where it is collected is `order_protection_paid_from`, which each
+     * delivery carries from the moment it is created and never changes.
+     * Read it there, never from `payment_method` or from the date the
+     * delivery was booked.
+     *
+     * When `order_protection_paid_from` is `balance`, it is taken from
+     * the balance that pays for your store's deliveries, as its own
+     * ledger line. A create whose balance cannot cover it together with
+     * `business_fee_cents`, `incentive_cents`, `tip_cents` and
+     * `tip_iva_cents` is refused with `402 insufficient_balance` and
+     * nothing is created. If the order is canceled before the courier
+     * picks it up, the charge goes back to the balance; an order that was
+     * picked up and then returned keeps it. This is every cash and
+     * `prepaid` delivery, and also a `card` delivery booked before
+     * release 1.64.0 or created from an order placed before it.
+     *
+     * When `order_protection_paid_from` is `card_payment`, the order
+     * protection comes out of the customer's card payment, before the
+     * payment reaches the account that receives it. The customer does
+     * not pay it: what they are charged is the order plus their share of
+     * the delivery fee, as before. It is not taken from the balance, it
+     * has no ledger line, and a balance that cannot cover it never
+     * refuses the create: the balance check counts only what is taken
+     * from the balance. If the order is canceled before the courier picks
+     * it up, the customer's card payment is refunded in full and the
+     * order protection goes back to you with it; a partial refund keeps
+     * the whole order protection, and an order that was picked up keeps
+     * it. Release 1.64.0 is the first that can produce it, for a `card`
+     * delivery booked from then on.
      *
      * Whatever the charge, if a picked-up order is lost Listo pays back
      * half its `order_value_cents`, on any order whatever its value and
@@ -467,6 +491,32 @@ export type Delivery = {
      *
      */
     order_protection_cents: number;
+    /**
+     * Which pocket paid this delivery's order protection
+     * (`order_protection_cents`), decided when the delivery is created
+     * and never changed afterwards.
+     *
+     * - `balance`: it was taken from the balance that pays for your
+     * store's deliveries, as an `order_protection` ledger line. Every
+     * cash and `prepaid` delivery, and a `card` delivery booked before
+     * release 1.64.0 or created from an order placed before it, read
+     * this.
+     * - `card_payment`: it came out of the customer's card payment, with
+     * no ledger line, and the customer did not pay it on top. Only a
+     * `card` delivery booked from release 1.64.0 can read this.
+     * - `null`: no order protection was paid (`order_protection_cents`
+     * is 0).
+     *
+     * Read this field, never `payment_method`, to know where it was
+     * collected: two `card` deliveries can differ. It is always present,
+     * with `null` as an answer. An event recorded before release 1.64.0
+     * (a resend delivers the stored event unchanged) does not carry it:
+     * read `balance` when its `order_protection_cents` is above 0, as
+     * every order protection was taken from the balance until then, and
+     * `null` when it is 0.
+     *
+     */
+    order_protection_paid_from?: 'balance' | 'card_payment' | null;
     currency: 'MXN';
     /**
      * The `qt_` quote this order bound, so you can tie the price you were

@@ -455,16 +455,24 @@ export const refundDelivery = <ThrowOnError extends boolean = false>(options: Op
  *
  * A retry charges again what the failed attempt gave back, as one debit
  * on the balance that pays for the store's deliveries: the store's share
- * of the fee, the order protection when the order paid it, the courier
- * incentive of the new attempt (`incentive_cents`, which the body may
- * change) and the delivery's customer tip (`tip_cents`, which stays with
- * the delivery and cannot be changed), plus `tip_iva_cents`: the 16% IVA
- * on those two amounts only, because the order protection already
- * includes its own IVA. The debit is `business_fee_cents +
- * order_protection_cents + incentive_cents + tip_cents +
- * tip_iva_cents`. A balance that cannot cover the
- * sum refuses the retry with `402 insufficient_balance`, and the delivery
- * stays at `no_courier`.
+ * of the fee, the order protection when the order paid it from the
+ * balance, the courier incentive of the new attempt (`incentive_cents`,
+ * which the body may change) and the delivery's customer tip
+ * (`tip_cents`, which stays with the delivery and cannot be changed),
+ * plus `tip_iva_cents`: the 16% IVA on those two amounts only, because
+ * the order protection already includes its own IVA. The debit is
+ * `business_fee_cents + order_protection_cents + incentive_cents +
+ * tip_cents + tip_iva_cents` when the delivery's
+ * `order_protection_paid_from` is `balance`, and `business_fee_cents +
+ * incentive_cents + tip_cents + tip_iva_cents` when it is
+ * `card_payment`: that order protection came out of the customer's card
+ * payment and was never taken from the balance, so a retry does not
+ * charge it. Read the delivery's own `order_protection_paid_from`, never
+ * its `payment_method`: a `card` delivery booked before release 1.64.0
+ * (or created from an order placed before it) has its order protection
+ * taken from the balance and a retry charges it again. A balance that
+ * cannot cover the sum refuses the retry with `402
+ * insufficient_balance`, and the delivery stays at `no_courier`.
  *
  * A retry the courier network refuses for its distance, at the very edge
  * of the store's 15 km service area, answers `422 out_of_service_area`,
@@ -779,12 +787,22 @@ export const getHandoff = <ThrowOnError extends boolean = false>(options: Option
  * Negative, tied to the order it belongs to. It exists only while the
  * charge is on, and it is the whole amount that left the balance.
  * Read the same figure on the delivery as `order_protection_cents`.
+ * A delivery whose `order_protection_paid_from` is `card_payment` has
+ * no such row: its order protection comes out of the customer's card
+ * payment (see `order_protection_cents`), so nothing leaves the balance
+ * for it. A delivery whose `order_protection_paid_from` is `balance`
+ * has the row as described, whatever its `payment_method`: that is
+ * every cash and `prepaid` delivery, and also a `card` delivery booked
+ * before release 1.64.0 or created from an order placed before it.
  * - `order_protection_refund` is that charge coming back, in full, when
  * the order is canceled before the courier picked it up. Positive, and
  * posted as its own row against the same `delivery_id`; a retried order
  * can carry several debit and credit pairs, so net them by
  * `delivery_id`. An order that was picked up and then lost or returned
- * keeps the charge, so it has no refund row.
+ * keeps the charge, so it has no refund row. A delivery whose
+ * `order_protection_paid_from` is `card_payment` has no refund row
+ * either: its order protection goes back inside the refund of that card
+ * payment, never to the balance.
  * - `listo_charge_correction` is a charge Listo made in error and gave
  * back: a `provider_charge` that turned out not to be yours to pay.
  * Positive, tied to the order it corrects, and posted as its own row
