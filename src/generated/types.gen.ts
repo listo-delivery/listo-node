@@ -823,14 +823,16 @@ export type Delivery = {
         } | null;
     };
     /**
-     * What the customer rated the FOOD, for a store with the `ratings`
-     * add-on. Null for every other delivery, so the key is always there.
-     * It is filled only for a rating the customer gave while the add-on
-     * was on for the store: a rating given before you switched it on, or
-     * after it ended, stays null for good, and a rating given while it was
-     * on stays here after the add-on ends. The customer rates the food and
-     * the delivery separately; only the food half is here. The `delivery.rated`
-     * event carries the delivery with this filled, once.
+     * What the customer rated the FOOD, or null when there is no rating of
+     * the food, so the key is always there. It is always null on a delivery
+     * of a restaurant that connected to you. The customer rates the food and
+     * the delivery separately; only the food half is here. The
+     * `delivery.rated` event carries the delivery with this filled, once.
+     * On an account that is not on the December 22, 2026 terms, ratings come
+     * only from a store whose `ratings` add-on is on, so a store without
+     * add-ons gets none. A rating given before you switched it on, or after
+     * it ended, stays null for good, and a rating given while it was on stays here after
+     * the add-on ends.
      *
      */
     rating: {
@@ -1169,21 +1171,19 @@ export type Store = {
     /**
      * How much of Listo the store itself uses. An `api_only` store's
      * deliveries spend your balance, and a `wallet` or `full` store's
-     * spend its own; `billing` says which. Writable on create and update
-     * on a store of an account that does not buy add-ons. On a store your
-     * account creates with add-ons, the tier follows the Restaurant balance
-     * and Full console add-ons (`wallet` and `full` come only from
-     * switching one on, and `api_only` only from the add-on ending), so a
-     * create that asks for `wallet` or `full` is refused, and so is an
-     * update that asks for a tier other than the one the store holds (an
-     * update sending `api_only` to a store that holds `wallet` or `full`
-     * included), with `422 validation_failed` and
-     * `param: "access_tier"`; sending back the tier it holds is accepted.
-     * Always `api_only` on a test store. A live store of an account
-     * whose restaurants pay their own Plan Listo cannot be `api_only`: it
-     * has no console to buy a plan from, so a create or an update that
-     * asks for it is refused with `422 validation_failed` and
-     * `param: "access_tier"`.
+     * spend its own; `billing` says which. You choose it on create and
+     * update, and changing it costs nothing. Always `api_only` on a test
+     * store. Two cases of earlier terms are different. Where the store
+     * holds add-ons, the tier follows its Restaurant balance and Full
+     * console add-ons (`wallet` and `full` come only from switching one
+     * on, and `api_only` only from the add-on ending): a create that asks
+     * for `wallet` or `full`, and an update that asks for a tier other
+     * than the one the store holds, are refused with
+     * `422 validation_failed` and `param: "access_tier"`; sending back the
+     * tier it holds is accepted. Where each restaurant pays its own Plan
+     * Listo, a live store cannot be `api_only`, because it would have no
+     * console to buy a plan from: a create or an update that asks for it
+     * is refused the same way.
      *
      */
     access_tier: 'api_only' | 'wallet' | 'full';
@@ -1203,21 +1203,38 @@ export type Store = {
      *
      */
     billing: 'partner' | 'store';
+    /**
+     * Whether Listo sends this store's customers WhatsApp updates while a
+     * trip is under way, from Listo's own number. On an account on the
+     * December 22, 2026 terms (every account created from December 22, 2026,
+     * unless it agreed earlier terms in writing with Listo) it is `true` for every
+     * new store, and you turn it off or on for each store, at no cost, on
+     * the create or on the update. It is read when each message leaves, so
+     * a change also applies to the trips already on the way. With it
+     * `false` the customer still gets the drop-off code, on a delivery
+     * that asked for one, and the payment link of a `card` delivery, and
+     * your webhooks carry every status as before. On any other account it
+     * is read-only: on a store that holds add-ons it says whether the
+     * `customer_whatsapp` add-on is on, and on any other store it is
+     * always `true`. A restaurant that connected to you always reads
+     * `true`.
+     *
+     */
+    customer_whatsapp_enabled: boolean;
     test: boolean;
     created_at: string;
     /**
-     * The store's Plan Listo, or `null` when the store needs no plan: a
-     * test store, or a live store created before Plan Listo existed, which
+     * The store's plan (Plan Listo, or another plan on an account with
+     * earlier terms), or `null` when the store needs no plan: a test
+     * store, or a live store created before Plan Listo existed, which
      * keeps requesting couriers without one. It is also `null` when the
      * store pays its own plan (every store of an account whose stores pay
      * their own Plan Listo) and the restaurant has not bought one yet: the
      * restaurant buys it in its own console, and there is nothing for you
-     * to pay or to reactivate. It is also `null` for a store your account
-     * created itself on Listo's self-serve pricing with no monthly fee,
-     * which needs no plan (a restaurant that connected to a self-serve
-     * account keeps its own plan).
-     * When it is an object every
-     * key is present, and the ones that do not apply are `null`. See
+     * to pay or to reactivate. It is also `null` for the stores created by
+     * an account with no monthly fee (only in earlier terms), which need
+     * no plan. When it is an object every key is present, and the ones
+     * that do not apply are `null`. See
      * [Plan and billing](https://docs.listo.delivery/en/guides/plan-and-billing).
      *
      */
@@ -1330,13 +1347,16 @@ export type Store = {
         courtesy: boolean;
     } | null;
     /**
-     * The store's paid add-ons, or `null` when the store cannot hold any.
-     * On Listo's self-serve pricing, the stores your account created itself
-     * can hold add-ons; any other store shows `add_ons: null`.
-     * When it is an object it has all five keys, each with every field.
-     * Switch them on and off with `PATCH /v1/stores/{id}`. `wallet` and
-     * `full_console` change the store's `access_tier` and are for live
-     * stores: on a test store they read `available: false`. See
+     * The store's paid add-ons, or `null` when the store has none. It is
+     * `null` where the plan already includes everything: see
+     * [What every store includes](https://docs.listo.delivery/en/guides/whats-included).
+     * It is an object only on the stores created by an account whose terms
+     * have add-ons: one created before December 22, 2026, or that agreed
+     * those terms in writing with Listo. When it is an object it has all
+     * five keys, each with every field. Switch them on and off with
+     * `PATCH /v1/stores/{id}`. `wallet` and `full_console` change the
+     * store's `access_tier` and are for live stores: on a test store they
+     * read `available: false`. See
      * [Store add-ons](https://docs.listo.delivery/en/guides/store-add-ons).
      *
      */
@@ -1409,6 +1429,10 @@ export type Store = {
  * account then: read the store (`GET /v1/stores/{id}`) for the current
  * answer. An event recorded from 1.56.0 on carries it, `null` when there
  * is nothing to name.
+ *
+ * A store event recorded before `customer_whatsapp_enabled` was added is
+ * returned unchanged too, so it does not carry it: read the store
+ * (`GET /v1/stores/{id}`) for the current answer.
  *
  */
 export type StoreEventData = {
@@ -1508,21 +1532,19 @@ export type StoreEventData = {
     /**
      * How much of Listo the store itself uses. An `api_only` store's
      * deliveries spend your balance, and a `wallet` or `full` store's
-     * spend its own; `billing` says which. Writable on create and update
-     * on a store of an account that does not buy add-ons. On a store your
-     * account creates with add-ons, the tier follows the Restaurant balance
-     * and Full console add-ons (`wallet` and `full` come only from
-     * switching one on, and `api_only` only from the add-on ending), so a
-     * create that asks for `wallet` or `full` is refused, and so is an
-     * update that asks for a tier other than the one the store holds (an
-     * update sending `api_only` to a store that holds `wallet` or `full`
-     * included), with `422 validation_failed` and
-     * `param: "access_tier"`; sending back the tier it holds is accepted.
-     * Always `api_only` on a test store. A live store of an account
-     * whose restaurants pay their own Plan Listo cannot be `api_only`: it
-     * has no console to buy a plan from, so a create or an update that
-     * asks for it is refused with `422 validation_failed` and
-     * `param: "access_tier"`.
+     * spend its own; `billing` says which. You choose it on create and
+     * update, and changing it costs nothing. Always `api_only` on a test
+     * store. Two cases of earlier terms are different. Where the store
+     * holds add-ons, the tier follows its Restaurant balance and Full
+     * console add-ons (`wallet` and `full` come only from switching one
+     * on, and `api_only` only from the add-on ending): a create that asks
+     * for `wallet` or `full`, and an update that asks for a tier other
+     * than the one the store holds, are refused with
+     * `422 validation_failed` and `param: "access_tier"`; sending back the
+     * tier it holds is accepted. Where each restaurant pays its own Plan
+     * Listo, a live store cannot be `api_only`, because it would have no
+     * console to buy a plan from: a create or an update that asks for it
+     * is refused the same way.
      *
      */
     access_tier: 'api_only' | 'wallet' | 'full';
@@ -1542,21 +1564,38 @@ export type StoreEventData = {
      *
      */
     billing: 'partner' | 'store';
+    /**
+     * Whether Listo sends this store's customers WhatsApp updates while a
+     * trip is under way, from Listo's own number. On an account on the
+     * December 22, 2026 terms (every account created from December 22, 2026,
+     * unless it agreed earlier terms in writing with Listo) it is `true` for every
+     * new store, and you turn it off or on for each store, at no cost, on
+     * the create or on the update. It is read when each message leaves, so
+     * a change also applies to the trips already on the way. With it
+     * `false` the customer still gets the drop-off code, on a delivery
+     * that asked for one, and the payment link of a `card` delivery, and
+     * your webhooks carry every status as before. On any other account it
+     * is read-only: on a store that holds add-ons it says whether the
+     * `customer_whatsapp` add-on is on, and on any other store it is
+     * always `true`. A restaurant that connected to you always reads
+     * `true`.
+     *
+     */
+    customer_whatsapp_enabled?: boolean;
     test: boolean;
     created_at: string;
     /**
-     * The store's Plan Listo, or `null` when the store needs no plan: a
-     * test store, or a live store created before Plan Listo existed, which
+     * The store's plan (Plan Listo, or another plan on an account with
+     * earlier terms), or `null` when the store needs no plan: a test
+     * store, or a live store created before Plan Listo existed, which
      * keeps requesting couriers without one. It is also `null` when the
      * store pays its own plan (every store of an account whose stores pay
      * their own Plan Listo) and the restaurant has not bought one yet: the
      * restaurant buys it in its own console, and there is nothing for you
-     * to pay or to reactivate. It is also `null` for a store your account
-     * created itself on Listo's self-serve pricing with no monthly fee,
-     * which needs no plan (a restaurant that connected to a self-serve
-     * account keeps its own plan).
-     * When it is an object every
-     * key is present, and the ones that do not apply are `null`. See
+     * to pay or to reactivate. It is also `null` for the stores created by
+     * an account with no monthly fee (only in earlier terms), which need
+     * no plan. When it is an object every key is present, and the ones
+     * that do not apply are `null`. See
      * [Plan and billing](https://docs.listo.delivery/en/guides/plan-and-billing).
      *
      */
@@ -1669,13 +1708,16 @@ export type StoreEventData = {
         courtesy: boolean;
     } | null;
     /**
-     * The store's paid add-ons, or `null` when the store cannot hold any.
-     * On Listo's self-serve pricing, the stores your account created itself
-     * can hold add-ons; any other store shows `add_ons: null`.
-     * When it is an object it has all five keys, each with every field.
-     * Switch them on and off with `PATCH /v1/stores/{id}`. `wallet` and
-     * `full_console` change the store's `access_tier` and are for live
-     * stores: on a test store they read `available: false`. See
+     * The store's paid add-ons, or `null` when the store has none. It is
+     * `null` where the plan already includes everything: see
+     * [What every store includes](https://docs.listo.delivery/en/guides/whats-included).
+     * It is an object only on the stores created by an account whose terms
+     * have add-ons: one created before December 22, 2026, or that agreed
+     * those terms in writing with Listo. When it is an object it has all
+     * five keys, each with every field. Switch them on and off with
+     * `PATCH /v1/stores/{id}`. `wallet` and `full_console` change the
+     * store's `access_tier` and are for live stores: on a test store they
+     * read `available: false`. See
      * [Store add-ons](https://docs.listo.delivery/en/guides/store-add-ons).
      *
      */
@@ -1733,13 +1775,13 @@ export type StoreEventData = {
 };
 
 /**
- * One paid add-on of a store and where it stands. `customer_whatsapp`
- * sends the customer WhatsApp updates on each delivered trip, `ratings`
- * gives you the customer's rating of the food on the delivery (`rating`)
- * and sends a `delivery.rated` event, for the ratings given while it is on;
- * `card_payments` lets the store take
- * card payments, `wallet` gives the store its own balance, and
- * `full_console` gives the store its own console and its Plan Listo.
+ * One paid add-on of a store that holds add-ons, and where it stands.
+ * `customer_whatsapp` sends the customer WhatsApp updates on each
+ * delivered trip, `ratings` gives you the customer's rating of the food on
+ * the delivery (`rating`) and sends a `delivery.rated` event, for the
+ * ratings given while it is on; `card_payments` lets the store take card
+ * payments, `wallet` gives the store its own balance, and `full_console`
+ * gives the store its own console and its Plan Listo.
  *
  */
 export type StoreAddOn = {
@@ -3794,11 +3836,12 @@ export type CreateStoreRequest = {
      */
     default_business_fee_share?: number;
     /**
-     * What the store gets besides the API. On a store your account
-     * creates with add-ons, `wallet` and `full` come only from the
-     * Restaurant balance and Full console add-ons, so a create that asks
-     * for either tier is refused with `422 validation_failed` and
-     * `param: "access_tier"`. `api_only` is accepted.
+     * What the store gets besides the API: nothing (`api_only`, the
+     * default), its own balance (`wallet`), or the whole Listo console too
+     * (`full`). Changing it later costs nothing. Where your stores hold
+     * add-ons, `wallet` and `full` come only from the Restaurant balance
+     * and Full console add-ons, so a create that asks for either tier is
+     * refused with `422 validation_failed` and `param: "access_tier"`.
      *
      */
     access_tier?: 'api_only' | 'wallet' | 'full';
@@ -3818,13 +3861,21 @@ export type CreateStoreRequest = {
      * The `st_` id of one of your stores, in the mode of your key. The new
      * store joins that store's account instead of getting one of its own.
      * Every store of that account must be yours. The new store gets the
-     * `access_tier` you send (or, on self-serve pricing, the tier its own
-     * add-ons give it), whatever the other stores of the account hold. Not
-     * stored: the store object's own `branch_of` is how you read the
-     * grouping back.
+     * `access_tier` you send (or, where your stores hold add-ons, the tier
+     * its own add-ons give it), whatever the other stores of the account
+     * hold. Not stored: the store object's own `branch_of` is how you read
+     * the grouping back.
      *
      */
     branch_of?: string;
+    /**
+     * Whether Listo sends this store's customers its WhatsApp updates. Left
+     * out, they are on. `false` is accepted on an account on the December
+     * 22, 2026 terms. On a store that holds add-ons they follow the
+     * `customer_whatsapp` add-on.
+     *
+     */
+    customer_whatsapp_enabled?: boolean;
 };
 
 /**
@@ -3859,11 +3910,13 @@ export type UpdateStoreRequest = {
     timezone?: string;
     default_business_fee_share?: number;
     /**
-     * What the store gets besides the API. On a store your account
-     * created with add-ons, the tier follows the Restaurant balance and
-     * Full console add-ons, so a request that asks for a tier the store
-     * does not hold is refused with `422 validation_failed` and
-     * `param: "access_tier"`. Sending back the tier it holds is accepted.
+     * What the store gets besides the API: nothing (`api_only`), its own
+     * balance (`wallet`), or the whole Listo console too (`full`). Changing
+     * it costs nothing. On a store that holds add-ons, the tier follows
+     * the Restaurant balance and Full console add-ons, so a request that
+     * asks for a tier the store does not hold is refused with
+     * `422 validation_failed` and `param: "access_tier"`. Sending back the
+     * tier it holds is accepted.
      *
      */
     access_tier?: 'api_only' | 'wallet' | 'full';
@@ -3873,6 +3926,15 @@ export type UpdateStoreRequest = {
      */
     external_id?: string | null;
     /**
+     * Turns the WhatsApp updates to this store's customers off (`false`) or
+     * on (`true`), on the stores created by an account on the December 22,
+     * 2026 terms. On any other store only the value it already reads is
+     * accepted.
+     *
+     */
+    customer_whatsapp_enabled?: boolean;
+    /**
+     * Only for a store that holds add-ons (its `add_ons` is an object).
      * Add-ons to switch on (`true`) or off (`false`). Send only the ones
      * you are changing: a key you leave out is untouched, and this never
      * replaces the set. `wallet` and `full_console` are for live stores:
