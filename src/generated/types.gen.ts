@@ -371,7 +371,10 @@ export type Delivery = {
      */
     order_value_cents: number;
     /**
-     * The total delivery fee.
+     * The total delivery fee. With [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) and a fixed price,
+     * it is the price for the order's value and route plus 16% IVA, plus
+     * your markup, the cash charge and a car the rate does not include.
+     *
      */
     fee_cents: number;
     /**
@@ -445,8 +448,9 @@ export type Delivery = {
      * $1,000 (a $1,200 order is charged $24.00 plus $3.84 of IVA, which
      * is `2784`), never inside `fee_cents`, `business_fee_cents` or
      * `customer_fee_cents`. It is the whole amount, IVA included. 0,
-     * never null, on an order of $1,000 or less and on any order booked
-     * while the charge was off. It is the figure charged when the order
+     * never null, on an order of $1,000 or less, on any order booked
+     * while the charge was off and when [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) includes the
+     * order protection. It is the figure charged when the order
      * was created, so it does not change if the charge is later turned
      * on or off.
      *
@@ -584,7 +588,8 @@ export type Delivery = {
     /**
      * What the trip was priced and dispatched as: `car` when you asked for
      * one or when an item was sized `xlarge`, `moto` otherwise. A car's
-     * surcharge is inside `fee_cents`. Always present, never null, and
+     * surcharge is inside `fee_cents` (none when your own delivery rate
+     * includes the car). Always present, never null, and
      * fixed for the life of the delivery.
      *
      * Not the vehicle that arrived. That is `courier.vehicle_type`, which
@@ -1372,7 +1377,12 @@ export type Store = {
      * type. A request above it is refused with `order_value_over_cap`
      * (prepaid and card) or `cash_over_cap` (cash). The limits can change
      * without a `store.updated` event, for example during a special limit,
-     * so read them from the store when you need them.
+     * so read them from the store when you need them. With
+     * [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) and a fixed price, a quote, or a
+     * delivery created with no `quote_id`, whose order is worth more than
+     * the order value the rate's last price covers is refused on every
+     * payment type, whatever these say. A create that binds a quote is not
+     * refused for that.
      *
      */
     order_value_limits: {
@@ -1389,7 +1399,7 @@ export type Store = {
          */
         card_max_cents: number;
         /**
-         * The most the courier may collect in cash at this store (the order value plus the customer's share of the fee), in cents.
+         * The most the courier may collect in cash at this store (the order value plus the customer's share of the fee), in cents. 0 means the store takes no cash at the door ([your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate)).
          *
          */
         cash_max_cents: number;
@@ -1733,7 +1743,12 @@ export type StoreEventData = {
      * type. A request above it is refused with `order_value_over_cap`
      * (prepaid and card) or `cash_over_cap` (cash). The limits can change
      * without a `store.updated` event, for example during a special limit,
-     * so read them from the store when you need them.
+     * so read them from the store when you need them. With
+     * [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) and a fixed price, a quote, or a
+     * delivery created with no `quote_id`, whose order is worth more than
+     * the order value the rate's last price covers is refused on every
+     * payment type, whatever these say. A create that binds a quote is not
+     * refused for that.
      *
      */
     order_value_limits: {
@@ -1750,7 +1765,7 @@ export type StoreEventData = {
          */
         card_max_cents: number;
         /**
-         * The most the courier may collect in cash at this store (the order value plus the customer's share of the fee), in cents.
+         * The most the courier may collect in cash at this store (the order value plus the customer's share of the fee), in cents. 0 means the store takes no cash at the door ([your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate)).
          *
          */
         cash_max_cents: number;
@@ -2029,7 +2044,8 @@ export type Ping = {
 
 /**
  * A delivery priced and held for a short while. Hand `id` to
- * `POST /v1/deliveries` as `quote_id` to book at exactly this price.
+ * `POST /v1/deliveries` as `quote_id` to book at this price (with
+ * [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate), at this price or a lower one).
  *
  */
 export type Quote = {
@@ -2040,7 +2056,10 @@ export type Quote = {
     /**
      * The total delivery fee, in centavos, and the number a booking
      * against this quote is held to. `business_fee_cents` plus
-     * `customer_fee_cents` always add back to it.
+     * `customer_fee_cents` always add back to it. With
+     * [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) and a fixed price, it is that price plus 16% IVA
+     * (plus your markup, the cash charge and a car the rate does not
+     * include), and the booking may be charged less.
      *
      */
     fee_cents: number;
@@ -3535,7 +3554,9 @@ export type CreateQuoteRequest = {
     payment_method?: 'prepaid' | 'cash' | 'card';
     /**
      * The value of the order, in centavos. Required for a `cash`
-     * quote, where it is what the courier collects. A `prepaid` or
+     * quote, where it is what the courier collects, and on every quote of
+     * an account with a fixed price per delivery, `0` included
+     * ([your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate)). A `prepaid` or
      * `card` quote, or one with no `payment_method`, is refused with
      * `422 order_value_over_cap` when this is above the store's limit
      * (`order_value_limits` on the store).
@@ -3570,8 +3591,9 @@ export type CreateDeliveryRequest = {
      */
     store_id: string;
     /**
-     * The `qt_` id of a quote to book at exactly its price. Without one
-     * the delivery is priced as it is created.
+     * The `qt_` id of a quote to book at its price (with
+     * [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate), at that price or a lower one). Without one the
+     * delivery is priced as it is created.
      *
      */
     quote_id?: string;
@@ -3587,7 +3609,11 @@ export type CreateDeliveryRequest = {
      * The value of the order, in centavos. A `prepaid` or `card` order
      * is refused with `422 order_value_over_cap` when this is above the
      * store's limit for that payment type (`order_value_limits` on the
-     * store).
+     * store). With [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) and a fixed price, a create with no
+     * `quote_id` is also refused, on every payment method, when this is
+     * above the order value the rate's last price covers. With a
+     * `quote_id` it must be the value the quote was made with (another is
+     * `422 validation_failed`), and the last price does not refuse it.
      *
      */
     order_value_cents: number;

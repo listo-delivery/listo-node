@@ -223,7 +223,8 @@ export const listDeliveries = <ThrowOnError extends boolean = false>(options?: O
  * is `small` (the default), `medium`, `large` or `xlarge`. A trip goes by
  * car when you ask for one or when any item is sized `xlarge`, and for no
  * other reason. A car is a sedan, never a van, can take longer to assign,
- * and adds a surcharge inside `fee_cents`. The delivery's `vehicle` says
+ * and adds a surcharge inside `fee_cents` (none when
+ * [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) includes the car). The delivery's `vehicle` says
  * what the trip was priced and dispatched as; `courier.vehicle_type` is
  * what actually arrived, which can be a car on a `moto` trip without the
  * fee changing.
@@ -361,6 +362,19 @@ export const listDeliveries = <ThrowOnError extends boolean = false>(options?: O
  * to raise the store's limit. A `cash` order has its own limit and is
  * refused with `cash_over_cap`.
  *
+ * With [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) and a fixed price per delivery, a create with
+ * no `quote_id` whose order is worth more than the order value the rate's
+ * last price covers is refused with `422 order_value_over_cap`, cash
+ * included when the rate takes cash. A create that binds a quote is not
+ * refused for that, even if the rate changed after the quote: it carries
+ * the quote's `order_value_cents` (another value is `422
+ * validation_failed`) and is charged the quoted price or a lower one. A
+ * rate that takes no cash at the door refuses a `cash` create with no
+ * `quote_id`, a $0 one included, with `422 cash_over_cap`.
+ *
+ * With [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate), a create with no `quote_id` whose route is
+ * longer than it allows is refused with `422 out_of_service_area`.
+ *
  * A dropoff beyond the store's 15 km service area is refused with `422
  * out_of_service_area`, which is final. The courier network can also
  * refuse the distance of a dropoff at the very edge of that circle, and
@@ -442,9 +456,13 @@ export const refundDelivery = <ThrowOnError extends boolean = false>(options: Op
 /**
  * Retry a failed dispatch
  *
- * Re-dispatches a delivery that ended at `no_courier`. It is priced and
- * debited again, because it is a fresh dispatch, but the delivery id and
- * your `external_id` are stable across retries: it stays the same order.
+ * Re-dispatches a delivery that ended at `no_courier`. It is a fresh
+ * dispatch that keeps the delivery's `fee_cents`: the store's share of it
+ * is debited again, and a different courier booking price shows as a
+ * `requote_adjustment` ledger line (never for a delivery charged
+ * [a fixed price per delivery](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate)).
+ * The delivery id and your `external_id` are stable across retries: it
+ * stays the same order.
  *
  * A retry is a new dispatch, so it asks the store's Plan Listo again: a
  * live store whose plan is not paid up is refused with `402
@@ -783,7 +801,7 @@ export const getHandoff = <ThrowOnError extends boolean = false>(options: Option
  * first, so never derive it from the order total or expect one per
  * incident.
  * - `order_protection` is the order protection charged when an order
- * above $1,000 is created: 2% of `order_value_cents` plus 16% IVA, as
+ * above $1,000 is created (never when [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) includes it): 2% of `order_value_cents` plus 16% IVA, as
  * its own row beside the order's `subsidy` and never inside it.
  * Negative, tied to the order it belongs to. It exists only while the
  * charge is on, and it is the whole amount that left the balance.
@@ -818,7 +836,8 @@ export const getHandoff = <ThrowOnError extends boolean = false>(options: Option
  * posted as its own row beside the order's own charge and never as a
  * rewrite of it, and a retry of the same order trues it up to the trip
  * finally booked rather than adding another. It is not paired with any
- * other row, and it is uncommon.
+ * other row, and it is uncommon. A delivery charged [a fixed price per delivery](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate)
+ * makes none.
  *
  * Two more are a store's Plan Listo, paid from your balance:
  *
@@ -926,7 +945,11 @@ export const getOrder = <ThrowOnError extends boolean = false>(options: Options<
  * store's area for the pickup time (`409 courier_network_closed`, whose
  * message gives the reopening: a `ready_time` at or after it is accepted,
  * and a counter pickup order is never refused for it). Nothing is created
- * or charged when one of them answers.
+ * or charged when one of them answers. With [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate), an accept
+ * can also answer `422 out_of_service_area` (a longer route than it
+ * allows), `422 cash_over_cap` (no cash at the door) and,
+ * with a fixed price, `422 order_value_over_cap` (worth more than the order
+ * value its last price covers).
  *
  * Say when the food is ready with ONE of two fields. `prep_minutes` is
  * one of the values the restaurant's screen offers for the order (0 means
@@ -1038,7 +1061,8 @@ export const ping = <ThrowOnError extends boolean = false>(options?: Options<Pin
  *
  * Prices a trip and holds that price for you to bind. The price is set at
  * the moment you ask for the quote: bind its `id` on the delivery create
- * and the order is charged the `fee_cents` and the split you were shown.
+ * and the order is charged the `fee_cents` and the split you were shown
+ * (with [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate), that or less, never more).
  *
  * The courier network books the trip when the delivery is created, and
  * what it books can differ slightly from the price quoted. We book the
@@ -1047,6 +1071,7 @@ export const ping = <ThrowOnError extends boolean = false>(options?: Options<Pin
  * (`requote_adjustment`, see `GET /v1/ledger`), negative when the booked
  * trip cost more and positive when it cost less. It never changes the
  * `fee_cents`, the split or the total of the order your customer sees.
+ * A delivery charged [a fixed price per delivery](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) never has that line.
  *
  * Quotes expire, and `expires_at` tells you when. Binding an expired or
  * already-spent quote is a `400`; request a new one. Binding is optional,
@@ -1072,7 +1097,8 @@ export const ping = <ThrowOnError extends boolean = false>(options?: Options<Pin
  *
  * `vehicle` is `moto` (the default) or `car`. A car is a sedan: we can
  * guarantee a car, never a van, and there are fewer cars than motorcycles,
- * so one can take longer to assign. A car adds a surcharge that is INSIDE
+ * so one can take longer to assign. A car adds a surcharge (none when
+ * [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) includes the car) that is INSIDE
  * `fee_cents` and split like the rest of the fee, so the number you are
  * quoted is the whole price; there is no separate line for it.
  *
@@ -1099,7 +1125,8 @@ export const ping = <ThrowOnError extends boolean = false>(options?: Options<Pin
  * A dropoff beyond the store's 15 km service area, or one the courier
  * network does not serve at all, whatever its distance from the store, is
  * refused with `422 out_of_service_area`, which is final: send the order
- * to another address.
+ * to another address. With [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate), a route longer than it
+ * allows, measured along the courier's route, is refused the same way.
  *
  * A store whose pickup point we cannot currently vouch for is refused
  * with `409 pickup_point_pending`, because until it is confirmed a courier
@@ -1159,6 +1186,13 @@ export const ping = <ThrowOnError extends boolean = false>(options?: Options<Pin
  * are on the store, in `order_value_limits`. It is not `retryable`: send a
  * smaller order, or contact Listo to raise the store's limit. A `cash`
  * quote has its own limit and is refused with `cash_over_cap`.
+ *
+ * With [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) and a fixed price per delivery, a quote needs
+ * `order_value_cents` on every payment method, and an order worth more
+ * than the order value the rate's last price covers is refused with `422
+ * order_value_over_cap`, cash included when the rate takes cash. A rate
+ * that takes no cash at the door refuses every `cash` quote, a $0 one
+ * included, with `422 cash_over_cap`.
  *
  */
 export const createQuote = <ThrowOnError extends boolean = false>(options: Options<CreateQuoteData, ThrowOnError>): RequestResult<CreateQuoteResponses, CreateQuoteErrors, ThrowOnError> => (options.client ?? client).post<CreateQuoteResponses, CreateQuoteErrors, ThrowOnError>({
