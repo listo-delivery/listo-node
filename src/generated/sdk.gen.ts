@@ -1995,9 +1995,11 @@ export const listWithdrawals = <ThrowOnError extends boolean = false>(options?: 
  * - It can draw on cash that is still on hold, which the free path cannot,
  * so `available_cents` is not the bound here.
  * - Requests are accepted around the clock. One made between 8 am and
- * 8 pm Mexico City is sent within 3 hours; one made outside those hours
- * goes out the next morning. `due_at` on the response is the deadline
- * your request actually carries, stamped when you made it.
+ * 8 pm Mexico City is usually sent within 3 hours, and one made outside
+ * those hours usually goes out the next morning. On some dates the
+ * deadline is later. `due_at` on the response is always the one that
+ * counts: the deadline your request actually carries, stamped when you
+ * made it.
  * - There is a minimum per request and a daily maximum per account.
  *
  * Three refusals are specific to it and each names its bound in `message`:
