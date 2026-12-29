@@ -801,7 +801,8 @@ export const getHandoff = <ThrowOnError extends boolean = false>(options: Option
  * first, so never derive it from the order total or expect one per
  * incident.
  * - `order_protection` is the order protection charged when an order
- * above $1,000 is created (never when [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) includes it): 2% of `order_value_cents` plus 16% IVA, as
+ * above $1,000 is created (never when [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) includes it): 2% of `order_value_cents` plus 16% IVA (with your
+ * own delivery rate it can be only on what passes $1,000), as
  * its own row beside the order's `subsidy` and never inside it.
  * Negative, tied to the order it belongs to. It exists only while the
  * charge is on, and it is the whole amount that left the balance.
@@ -1367,9 +1368,9 @@ export const listStores = <ThrowOnError extends boolean = false>(options?: Optio
  * A live create starts the store's plan (see
  * [Plan and billing](https://docs.listo.delivery/en/guides/plan-and-billing)): Plan Listo, one price a month with
  * [everything included](https://docs.listo.delivery/en/guides/whats-included),
- * charged to you. An account created before December 22, 2026, or that
- * agreed earlier terms in writing with Listo, keeps those terms, which can
- * be another plan.
+ * charged to you. An account created before December 22, 2026, or whose
+ * partner dashboard shows earlier terms, keeps those terms, which can be
+ * another plan.
  *
  * Unless
  * Listo granted your account live trial deliveries and you still have
@@ -1453,12 +1454,12 @@ export const getStore = <ThrowOnError extends boolean = false>(options: Options<
  * `customer_whatsapp_enabled` turns the WhatsApp updates Listo sends this
  * store's customers off or on, on the stores created by an account on the
  * December 22, 2026 terms (every account created from December 22, 2026,
- * unless it agreed earlier terms in writing with Listo). It costs nothing
- * and applies at once, also to the trips already on the way. With it off
- * the customer still gets the drop-off code, on a delivery that asked for
- * one, and the payment link of a `card` delivery. On any other store the
- * field is read-only: sending back the value it reads is accepted, and the
- * other one is refused with `422 validation_failed` and
+ * unless its partner dashboard shows earlier terms). It costs nothing and
+ * applies at once, also to the trips already on the way. With it off the
+ * customer still gets the drop-off code, on a delivery that asked for one,
+ * and the payment link of a `card` delivery. On any other store the field
+ * is read-only: sending back the value it reads is accepted, and the other
+ * one is refused with `422 validation_failed` and
  * `param: "customer_whatsapp_enabled"`. See
  * [What every store includes](https://docs.listo.delivery/en/guides/whats-included).
  *

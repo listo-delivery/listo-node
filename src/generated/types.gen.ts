@@ -446,7 +446,8 @@ export type Delivery = {
      * The order protection charged on this delivery, in Mexican peso
      * cents: 2% of `order_value_cents` plus 16% IVA on an order above
      * $1,000 (a $1,200 order is charged $24.00 plus $3.84 of IVA, which
-     * is `2784`), never inside `fee_cents`, `business_fee_cents` or
+     * is `2784`; with your own delivery rate it can be only on what
+     * passes $1,000), never inside `fee_cents`, `business_fee_cents` or
      * `customer_fee_cents`. It is the whole amount, IVA included. 0,
      * never null, on an order of $1,000 or less, on any order booked
      * while the charge was off and when [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) includes the
@@ -1212,16 +1213,16 @@ export type Store = {
      * Whether Listo sends this store's customers WhatsApp updates while a
      * trip is under way, from Listo's own number. On an account on the
      * December 22, 2026 terms (every account created from December 22, 2026,
-     * unless it agreed earlier terms in writing with Listo) it is `true` for every
-     * new store, and you turn it off or on for each store, at no cost, on
-     * the create or on the update. It is read when each message leaves, so
-     * a change also applies to the trips already on the way. With it
-     * `false` the customer still gets the drop-off code, on a delivery
-     * that asked for one, and the payment link of a `card` delivery, and
-     * your webhooks carry every status as before. On any other account it
-     * is read-only: on a store that holds add-ons it says whether the
-     * `customer_whatsapp` add-on is on, and on any other store it is
-     * always `true`. A restaurant that connected to you always reads
+     * unless its partner dashboard shows earlier terms) it is `true` for
+     * every new store, and you turn it off or on for each store, at no
+     * cost, on the create or on the update. It is read when each message
+     * leaves, so a change also applies to the trips already on the way.
+     * With it `false` the customer still gets the drop-off code, on a
+     * delivery that asked for one, and the payment link of a `card`
+     * delivery, and your webhooks carry every status as before. On any
+     * other account it is read-only: on a store that holds add-ons it says
+     * whether the `customer_whatsapp` add-on is on, and on any other store
+     * it is always `true`. A restaurant that connected to you always reads
      * `true`.
      *
      */
@@ -1356,9 +1357,9 @@ export type Store = {
      * `null` where the plan already includes everything: see
      * [What every store includes](https://docs.listo.delivery/en/guides/whats-included).
      * It is an object only on the stores created by an account whose terms
-     * have add-ons: one created before December 22, 2026, or that agreed
-     * those terms in writing with Listo. When it is an object it has all
-     * five keys, each with every field. Switch them on and off with
+     * have add-ons: one created before December 22, 2026, or whose partner
+     * dashboard shows those terms. When it is an object it has all five
+     * keys, each with every field. Switch them on and off with
      * `PATCH /v1/stores/{id}`. `wallet` and `full_console` change the
      * store's `access_tier` and are for live stores: on a test store they
      * read `available: false`. See
@@ -1578,16 +1579,16 @@ export type StoreEventData = {
      * Whether Listo sends this store's customers WhatsApp updates while a
      * trip is under way, from Listo's own number. On an account on the
      * December 22, 2026 terms (every account created from December 22, 2026,
-     * unless it agreed earlier terms in writing with Listo) it is `true` for every
-     * new store, and you turn it off or on for each store, at no cost, on
-     * the create or on the update. It is read when each message leaves, so
-     * a change also applies to the trips already on the way. With it
-     * `false` the customer still gets the drop-off code, on a delivery
-     * that asked for one, and the payment link of a `card` delivery, and
-     * your webhooks carry every status as before. On any other account it
-     * is read-only: on a store that holds add-ons it says whether the
-     * `customer_whatsapp` add-on is on, and on any other store it is
-     * always `true`. A restaurant that connected to you always reads
+     * unless its partner dashboard shows earlier terms) it is `true` for
+     * every new store, and you turn it off or on for each store, at no
+     * cost, on the create or on the update. It is read when each message
+     * leaves, so a change also applies to the trips already on the way.
+     * With it `false` the customer still gets the drop-off code, on a
+     * delivery that asked for one, and the payment link of a `card`
+     * delivery, and your webhooks carry every status as before. On any
+     * other account it is read-only: on a store that holds add-ons it says
+     * whether the `customer_whatsapp` add-on is on, and on any other store
+     * it is always `true`. A restaurant that connected to you always reads
      * `true`.
      *
      */
@@ -1722,9 +1723,9 @@ export type StoreEventData = {
      * `null` where the plan already includes everything: see
      * [What every store includes](https://docs.listo.delivery/en/guides/whats-included).
      * It is an object only on the stores created by an account whose terms
-     * have add-ons: one created before December 22, 2026, or that agreed
-     * those terms in writing with Listo. When it is an object it has all
-     * five keys, each with every field. Switch them on and off with
+     * have add-ons: one created before December 22, 2026, or whose partner
+     * dashboard shows those terms. When it is an object it has all five
+     * keys, each with every field. Switch them on and off with
      * `PATCH /v1/stores/{id}`. `wallet` and `full_console` change the
      * store's `access_tier` and are for live stores: on a test store they
      * read `available: false`. See
@@ -2071,6 +2072,16 @@ export type Quote = {
      * The part of the fee the customer pays.
      */
     customer_fee_cents: number;
+    /**
+     * What creating a delivery from this quote would be charged for order
+     * protection, in centavos, 16% IVA included. It is not inside
+     * `fee_cents`. It is decided again when the delivery is created, where
+     * the delivery's own `order_protection_cents` is the figure charged.
+     * `0` when nothing would be charged, and when the quote had no
+     * `order_value_cents`.
+     *
+     */
+    order_protection_cents: number;
     /**
      * What the courier collects at the door on a cash order: the order
      * value plus the customer's share of the fee. Null on every quote
