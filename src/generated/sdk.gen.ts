@@ -796,10 +796,12 @@ export const getHandoff = <ThrowOnError extends boolean = false>(options: Option
  * ledger: the order's value never moved through your balance, so there
  * is nothing to net it against. When a picked-up order is lost and the
  * report qualifies, the credit is half the order's declared value
- * (`order_value_cents`), on any order whatever its value; Listo can
- * also credit another amount as a courtesy. Every report is reviewed
- * first, so never derive it from the order total or expect one per
- * incident.
+ * (`order_value_cents`), on any order whatever its value. If the
+ * order's receipt shows a value lower than the declared one, the half
+ * is calculated on the receipt's value. This applies to reports made
+ * from January 7, 2027 on. Listo can also credit another amount as a
+ * courtesy. Every report is reviewed first, so never derive it from
+ * the order total or expect one per incident.
  * - `order_protection` is the order protection charged when an order
  * above $1,000 is created (never when [your own delivery rate](https://docs.listo.delivery/en/guides/quote-and-create#if-your-account-has-its-own-delivery-rate) includes it): 2% of `order_value_cents` plus 16% IVA (with your
  * own delivery rate it can be only on what passes $1,000), as

@@ -487,8 +487,10 @@ export type Delivery = {
      *
      * Whatever the charge, if a picked-up order is lost Listo pays back
      * half its `order_value_cents`, on any order whatever its value and
-     * whether or not the charge was on. Only the 2% and the locked codes
-     * are for orders above $1,000.
+     * whether or not the charge was on. If the order's receipt shows a
+     * value lower than the declared one, the half is calculated on the
+     * receipt's value. This applies to reports made from January 7, 2027
+     * on. Only the 2% and the locked codes are for orders above $1,000.
      *
      * An event recorded before this version (a resend delivers the stored
      * event unchanged) does not carry this field: read an absent
